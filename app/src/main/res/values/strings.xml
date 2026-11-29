@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">Coral Climb</string>
+    <string name="credits_title">Credits</string>
+    <string name="music_credit">Music: Made with ElevenMusic</string>
+    <string name="credits_button_desc">Credits</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_button_desc">Settings</string>
+    <string name="about_privacy_summary">Works offline. No ads. No personal data collected.</string>
+    <string name="back_to_home">Back to Home</string>
+</resources>
