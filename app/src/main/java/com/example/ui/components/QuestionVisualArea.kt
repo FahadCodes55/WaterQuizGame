@@ -88,6 +88,20 @@ fun QuestionVisualArea(
             is QuestionVisual.SizeComparison -> SizeComparisonVisual(visual)
             is QuestionVisual.DirectionMap -> DirectionMapVisual(visual)
             is QuestionVisual.WeatherNatureIcon -> WeatherNatureIconVisual(visual)
+            is QuestionVisual.QuadrilateralVisual -> QuadrilateralCanvasVisual(visual)
+            is QuestionVisual.CirclePartVisual -> CirclePartCanvasVisual(visual)
+            is QuestionVisual.RotationalShapeVisual -> RotationalShapeCanvasVisual(visual)
+            is QuestionVisual.TriangleMeasureVisual -> TriangleMeasureCanvasVisual(visual)
+            is QuestionVisual.TimetableVisual -> TimetableVisual(visual)
+            is QuestionVisual.ShapeNetVisual -> ShapeNetCanvasVisual(visual)
+            is QuestionVisual.CuboidVolumeVisual -> CuboidVolumeCanvasVisual(visual)
+            is QuestionVisual.ProtractorAngleVisual -> ProtractorAngleCanvasVisual(visual)
+            is QuestionVisual.LineGraphVisual -> LineGraphVisual(visual)
+            is QuestionVisual.DotPlotVisual -> DotPlotVisual(visual)
+            is QuestionVisual.PieChartVisual -> PieChartVisual(visual)
+            is QuestionVisual.ProbabilityBagVisual -> ProbabilityBagVisual(visual)
+            is QuestionVisual.SpinnerVisual -> SpinnerVisual(visual)
+            is QuestionVisual.FourQuadrantGridVisual -> FourQuadrantGridVisual(visual)
         }
     }
 }

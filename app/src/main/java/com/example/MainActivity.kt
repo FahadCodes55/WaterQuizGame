@@ -7,6 +7,12 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,9 +26,11 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -30,6 +38,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.audio.SeaVideoPlayerController
 import com.example.data.model.ZoneCatalog
+import com.example.ui.components.AquariumFriendRevealOverlay
 import com.example.ui.components.LivingSeaBackground
 import com.example.ui.components.LocalSeaVideoController
 import com.example.ui.components.SeaVideoBackground
@@ -38,12 +47,17 @@ import com.example.ui.screens.GameScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.LevelUpScreen
 import com.example.ui.screens.MathChampionScreen
+import com.example.ui.screens.MyAquariumScreen
+import com.example.ui.screens.PrivacyPolicyScreen
 import com.example.ui.screens.RoundCompleteScreen
 import com.example.ui.screens.SettingsScreen
+import com.example.ui.screens.TutorialScreen
 import com.example.ui.screens.ZoneTravelScreen
 import com.example.ui.theme.BubbleDiverQuizTheme
 import com.example.ui.viewmodel.GameScreenState
 import com.example.ui.viewmodel.GameViewModel
+import com.example.ui.viewmodel.PostRevealAction
+import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -104,9 +118,13 @@ fun BubbleDiverApp(
         }
     }
 
-    // Handle Android system back gesture to navigate gracefully back to Home
+    // Handle Android system back gesture to navigate gracefully back to Home, Settings, or close Tutorial
     BackHandler(enabled = uiState.screen != GameScreenState.Home) {
-        viewModel.returnToHome()
+        when (uiState.screen) {
+            is GameScreenState.Tutorial -> viewModel.completeTutorial()
+            is GameScreenState.PrivacyPolicy -> viewModel.openSettings()
+            else -> viewModel.returnToHome()
+        }
     }
 
     val savedZone = ZoneCatalog.zoneForRound(uiState.currentSavedRound)
@@ -117,7 +135,10 @@ fun BubbleDiverApp(
 
     val (targetVideoResId, targetFallbackResId, targetNextFallbackResId) = when (val screen = uiState.screen) {
         is GameScreenState.Home,
-        is GameScreenState.Settings -> Triple(R.raw.sea_loop, R.drawable.background, R.drawable.zone1)
+        is GameScreenState.Settings,
+        is GameScreenState.PrivacyPolicy,
+        is GameScreenState.MyAquarium,
+        is GameScreenState.Tutorial -> Triple(R.raw.sea_loop, R.drawable.background, R.drawable.zone1)
         is GameScreenState.Playing,
         is GameScreenState.GameOver,
         is GameScreenState.RoundComplete -> Triple(activeZone.videoRes, activeZone.drawableRes, activeNextZone.drawableRes)
@@ -133,10 +154,27 @@ fun BubbleDiverApp(
         )
     }
 
-    val shouldShowVideoBackground = uiState.screen !is GameScreenState.ZoneTravel
+    val shouldShowVideoBackground = uiState.screen !is GameScreenState.ZoneTravel &&
+        uiState.screen !is GameScreenState.MyAquarium
 
     LaunchedEffect(Unit) {
         videoController.setScreenVisible(true)
+    }
+
+    LaunchedEffect(uiState.screen, uiState.pendingAquariumReveals) {
+        if (uiState.pendingAquariumReveals.isNotEmpty() && !uiState.isRevealOverlayVisible) {
+            when (uiState.screen) {
+                is GameScreenState.RoundComplete -> {
+                    delay(1000L)
+                    viewModel.showPendingReveal()
+                }
+                is GameScreenState.GameOver -> {
+                    delay(650L)
+                    viewModel.showPendingReveal()
+                }
+                else -> Unit
+            }
+        }
     }
 
     CompositionLocalProvider(LocalSeaVideoController provides videoController) {
@@ -193,6 +231,36 @@ fun BubbleDiverApp(
                                 onStartEnglishLevel = { viewModel.startEnglishLevel(it) },
                                 onToggleMute = { viewModel.toggleMute() },
                                 onOpenSettings = { viewModel.openSettings() },
+                                isDailyGiftAvailable = uiState.isDailyGiftAvailable,
+                                dailyGiftClaimedMessage = uiState.dailyGiftClaimedMessage,
+                                pearlWeekState = uiState.pearlWeekState,
+                                pendingPearlPopDayIndex = uiState.pendingPearlPopDayIndex,
+                                onPearlPopAnimationFinished = { viewModel.onPearlPopAnimationFinished() },
+                                onOpenAquarium = { viewModel.openAquarium() },
+                                onClaimDailyGift = { viewModel.claimDailyGift() },
+                                onDismissDailyGiftMessage = { viewModel.dismissDailyGiftMessage() },
+                                onButtonTap = { viewModel.playTap() },
+                                modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing)
+                            )
+                        }
+                    }
+
+                    is GameScreenState.MyAquarium -> {
+                        MyAquariumScreen(
+                            unlockedFriendIds = uiState.unlockedAquariumFriendIds,
+                            hasTodayFriendArrived = uiState.hasTodayFriendArrived,
+                            onBackClicked = { viewModel.returnToHome() }
+                        )
+                    }
+
+                    is GameScreenState.Tutorial -> {
+                        LivingSeaBackground(
+                            backgroundResId = savedZone.drawableRes,
+                            preloadNextResId = savedNextZone.drawableRes,
+                            showBackgroundImage = !shouldShowVideoBackground
+                        ) {
+                            TutorialScreen(
+                                onFinish = { viewModel.completeTutorial() },
                                 modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing)
                             )
                         }
@@ -212,7 +280,22 @@ fun BubbleDiverApp(
                                 onMusicVolumeChange = { viewModel.setMusicVolume(it) },
                                 onSfxEnabledChange = { viewModel.setSfxEnabled(it) },
                                 onResetProgress = { viewModel.resetAllProgress() },
-                                onBackClicked = { viewModel.returnToHome() }
+                                onBackClicked = { viewModel.returnToHome() },
+                                onHowToPlayClick = { viewModel.openTutorialFromSettings() },
+                                onPrivacyPolicyClick = { viewModel.openPrivacyPolicy() },
+                                onButtonTap = { viewModel.playTap() }
+                            )
+                        }
+                    }
+
+                    is GameScreenState.PrivacyPolicy -> {
+                        LivingSeaBackground(
+                            backgroundResId = savedZone.drawableRes,
+                            preloadNextResId = savedNextZone.drawableRes,
+                            showBackgroundImage = !shouldShowVideoBackground
+                        ) {
+                            PrivacyPolicyScreen(
+                                onBackClicked = { viewModel.openSettings() }
                             )
                         }
                     }
@@ -234,6 +317,8 @@ fun BubbleDiverApp(
                                 onBubbleAppeared = { viewModel.onQuestionBubbleAppeared() },
                                 onCharacterSettled = { viewModel.onCharacterSettled() },
                                 onRoundWinSwimUpCompleted = { viewModel.onRoundWinSwimUpCompleted() },
+                                onHintClicked = { viewModel.onHintButtonClicked() },
+                                onDismissHint = { viewModel.dismissHintPopup() },
                                 modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing)
                             )
                         }
@@ -245,8 +330,8 @@ fun BubbleDiverApp(
                             totalStars = uiState.totalStars,
                             selectedCharacter = selectedCharacter,
                             showBackgroundImage = !shouldShowVideoBackground,
-                            onNextRound = { viewModel.nextRound() },
-                            onHomeClicked = { viewModel.returnToHome() }
+                            onNextRound = { viewModel.onResultActionWithReveal(PostRevealAction.NEXT_ROUND) },
+                            onHomeClicked = { viewModel.onResultActionWithReveal(PostRevealAction.HOME) }
                         )
                     }
 
@@ -262,7 +347,8 @@ fun BubbleDiverApp(
                                     nextEnglishLevel = screen.nextEnglishLevel
                                 )
                             },
-                            onBackHome = { viewModel.returnToHome() }
+                            onBackHome = { viewModel.returnToHome() },
+                            onTapSound = { viewModel.playTap() }
                         )
                     }
 
@@ -309,11 +395,27 @@ fun BubbleDiverApp(
                         ) {
                             GameOverScreen(
                                 selectedCharacter = selectedCharacter,
-                                onRetry = { viewModel.retryRound() },
-                                onHome = { viewModel.returnToHome() },
+                                onRetry = { viewModel.onResultActionWithReveal(PostRevealAction.RETRY) },
+                                onHome = { viewModel.onResultActionWithReveal(PostRevealAction.HOME) },
                                 modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing)
                             )
                         }
+                    }
+                }
+
+                // Short reveal overlay after result screen when a new daily sea friend or Pearl Crown Fish arrives
+                val currentReveal = uiState.pendingAquariumReveals.firstOrNull()
+                AnimatedVisibility(
+                    visible = uiState.isRevealOverlayVisible && currentReveal != null,
+                    enter = fadeIn(tween(220)) + scaleIn(initialScale = 0.88f),
+                    exit = fadeOut(tween(200)) + scaleOut(targetScale = 0.92f)
+                ) {
+                    if (currentReveal != null) {
+                        AquariumFriendRevealOverlay(
+                            event = currentReveal,
+                            onSeeAquarium = { viewModel.openAquariumFromReveal() },
+                            onDismiss = { viewModel.dismissCurrentReveal() }
+                        )
                     }
                 }
             }

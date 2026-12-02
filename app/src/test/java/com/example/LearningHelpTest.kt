@@ -5,21 +5,14 @@ import android.os.Looper
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.core.app.ApplicationProvider
-import com.example.data.generator.EnglishQuestionBank
-import com.example.data.generator.MathQuestionGenerator
 import com.example.data.model.DiverAnimationState
 import com.example.data.model.EnglishLevel
-import com.example.data.model.GameMode
 import com.example.data.model.LearningHelpFormatter
 import com.example.data.model.MathLevel
-import com.example.data.model.Question
-import com.example.data.model.QuestionType
-import com.example.data.model.QuestionVisual
 import com.example.data.repository.GameProgressRepository
 import com.example.ui.components.BubbleState
 import com.example.ui.screens.GameScreen
@@ -43,7 +36,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.random.Random
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], qualifiers = "w411dp-h915dp-xxhdpi")
+@Config(sdk = [36], qualifiers = "w411dp-h915dp-xxhdpi")
 class LearningHelpTest {
 
     @get:Rule
@@ -64,87 +57,17 @@ class LearningHelpTest {
     }
 
     @Test
-    fun learningHelpFormatter_producesMathHintsAndEnglishAnswersWithoutHarshMessages() {
-        // Math equation example from spec: "6 + 7 = 13"
-        val mathEq = Question(
-            prompt = "6 + 7 = ?",
-            options = listOf("12", "13", "14", "15"),
-            correctIndex = 1
-        )
-        val mathHelp = LearningHelpFormatter.createHelp(mathEq, GameMode.MATH, Random(1))
-        assertTrue(LearningHelpFormatter.isFriendlyMessage(mathHelp.friendlyMessage))
-        assertEquals(1, mathHelp.correctOptionIndex)
-        assertEquals("6 + 7 = 13", mathHelp.hintText)
-
-        // Math shape identification without calculation has optional null hint
-        val mathShape = Question(
-            prompt = "What shape is this?",
-            options = listOf("Circle", "Square", "Triangle", "Rectangle"),
-            correctIndex = 0,
-            questionType = QuestionType.DRAWN_SHAPE,
-            visual = QuestionVisual.ShapeVisual("circle", is3D = false)
-        )
-        val shapeHelp = LearningHelpFormatter.createHelp(mathShape, GameMode.MATH, Random(2))
-        assertTrue(LearningHelpFormatter.isFriendlyMessage(shapeHelp.friendlyMessage))
-        assertEquals(0, shapeHelp.correctOptionIndex)
-        assertNull(shapeHelp.hintText)
-
-        // English fill-in-the-blank shows completed sentence
-        val englishBlank = Question(
-            prompt = "Ollie ___ swimming in the pool.",
-            options = listOf("enjoy", "enjoys", "enjoying", "enjoyed"),
-            correctIndex = 1,
-            questionType = QuestionType.FILL_BLANK
-        )
-        val englishBlankHelp = LearningHelpFormatter.createHelp(englishBlank, GameMode.ENGLISH, Random(3))
-        assertTrue(LearningHelpFormatter.isFriendlyMessage(englishBlankHelp.friendlyMessage))
-        assertEquals(1, englishBlankHelp.correctOptionIndex)
-        assertEquals("Ollie enjoys swimming in the pool.", englishBlankHelp.hintText)
-
-        // English word question shows correct word
-        val englishWord = Question(
-            prompt = "What is this?",
-            options = listOf("nurse", "baker", "farmer", "coach"),
-            correctIndex = 0,
-            questionType = QuestionType.PICTURE_SINGLE,
-            visual = QuestionVisual.SingleEmoji("🧑‍⚕️")
-        )
-        val englishWordHelp = LearningHelpFormatter.createHelp(englishWord, GameMode.ENGLISH, Random(4))
-        assertTrue(LearningHelpFormatter.isFriendlyMessage(englishWordHelp.friendlyMessage))
-        assertEquals("nurse", englishWordHelp.hintText)
-
-        // Stress check across ALL 15 Math rounds and ALL 15 English rounds
+    fun learningHelpFormatter_producesOnlyShortFriendlyMessageWithoutAnswerReveal() {
         val rng = Random(2026)
-        for (level in MathLevel.entries) {
-            for (round in 1..level.totalRounds) {
-                MathQuestionGenerator.resetRoundHistory()
-                for (qIdx in 0 until 8) {
-                    val q = MathQuestionGenerator.generateQuestion(level, round, qIdx, rng)
-                    val help = LearningHelpFormatter.createHelp(q, GameMode.MATH, rng)
-                    assertEquals(q.correctIndex, help.correctOptionIndex)
-                    assertTrue(LearningHelpFormatter.isFriendlyMessage(help.friendlyMessage))
-                    assertTrue(help.friendlyMessage in LearningHelpFormatter.friendlyMessages)
-                }
-            }
-        }
-
-        for (level in EnglishLevel.entries) {
-            for (round in 1..level.totalRounds) {
-                EnglishQuestionBank.resetRoundHistory()
-                for (qIdx in 0 until 8) {
-                    val q = EnglishQuestionBank.generateQuestion(level, round, qIdx, rng)
-                    val help = LearningHelpFormatter.createHelp(q, GameMode.ENGLISH, rng)
-                    assertEquals(q.correctIndex, help.correctOptionIndex)
-                    assertTrue(LearningHelpFormatter.isFriendlyMessage(help.friendlyMessage))
-                    assertNotNull("English learning help must always show word or sentence", help.hintText)
-                    assertTrue(help.hintText!!.isNotBlank())
-                }
-            }
+        repeat(50) {
+            val help = LearningHelpFormatter.createHelp(rng)
+            assertTrue(LearningHelpFormatter.isFriendlyMessage(help.friendlyMessage))
+            assertTrue(help.friendlyMessage in LearningHelpFormatter.friendlyMessages)
         }
     }
 
     @Test
-    fun wrongAnswer_highlightsCorrectBubble_pausesTimer_showsFriendlyHelp_andContinuesInMathAndEnglish() {
+    fun wrongAnswer_doesNotHighlightCorrectBubble_keepsFriendlyLineOnly_andContinuesInMathAndEnglish() {
         val context = appContext()
         GameProgressRepository(context).resetAllProgress()
         val viewModel = GameViewModel(context)
@@ -164,19 +87,18 @@ class LearningHelpTest {
         assertEquals(2, duringHelp.lives)
         assertEquals(1, duringHelp.mistakesThisRound)
         assertEquals(DiverAnimationState.WRONG_WOBBLE, duringHelp.diverAnimation)
-        assertEquals(BubbleState.CORRECT_GLOW, duringHelp.bubbleStates[mathQ1.correctIndex])
+        assertEquals(BubbleState.DISABLED, duringHelp.bubbleStates[mathQ1.correctIndex])
         assertEquals(BubbleState.WRONG_WOBBLE, duringHelp.bubbleStates[mathWrongIdx])
         assertNotNull(duringHelp.learningHelp)
-        assertEquals(mathQ1.correctIndex, duringHelp.learningHelp!!.correctOptionIndex)
         assertTrue(LearningHelpFormatter.isFriendlyMessage(duringHelp.learningHelp!!.friendlyMessage))
-        assertNull("No harsh red center banner should block the glowing bubble", duringHelp.feedbackMessage)
+        assertNull(duringHelp.feedbackMessage)
 
-        // Timer remains paused during the ~1.5s help
+        // Timer remains paused during the ~1.5s reaction
         advanceMainLooper(800L)
         assertEquals(timeBeforeWrong, viewModel.uiState.value.timerRemainingMs)
-        assertEquals(BubbleState.CORRECT_GLOW, viewModel.uiState.value.bubbleStates[mathQ1.correctIndex])
+        assertEquals(BubbleState.DISABLED, viewModel.uiState.value.bubbleStates[mathQ1.correctIndex])
 
-        // After ~1.55s help completes, continues cleanly to the next question
+        // After ~1.55s reaction completes, continues cleanly to the next question
         advanceMainLooper(850L)
         val afterHelp = viewModel.uiState.value
         assertEquals(GameScreenState.Playing, afterHelp.screen)
@@ -202,9 +124,10 @@ class LearningHelpTest {
 
         val duringEngHelp = viewModel.uiState.value
         assertEquals(2, duringEngHelp.lives)
-        assertEquals(BubbleState.CORRECT_GLOW, duringEngHelp.bubbleStates[engQ1.correctIndex])
+        assertEquals(BubbleState.DISABLED, duringEngHelp.bubbleStates[engQ1.correctIndex])
+        assertEquals(BubbleState.WRONG_WOBBLE, duringEngHelp.bubbleStates[engWrongIdx])
         assertNotNull(duringEngHelp.learningHelp)
-        assertFalse(duringEngHelp.learningHelp!!.hintText.isNullOrBlank())
+        assertTrue(LearningHelpFormatter.isFriendlyMessage(duringEngHelp.learningHelp!!.friendlyMessage))
 
         advanceMainLooper(1700L)
         val afterEngHelp = viewModel.uiState.value
@@ -214,7 +137,7 @@ class LearningHelpTest {
     }
 
     @Test
-    fun timerTimeout_losesOneLife_highlightsCorrectBubble_andContinuesUntilLastLife() {
+    fun timerTimeout_losesOneLife_doesNotHighlightAnyBubble_andContinues() {
         val context = appContext()
         GameProgressRepository(context).resetAllProgress()
         val viewModel = GameViewModel(context)
@@ -223,8 +146,7 @@ class LearningHelpTest {
         viewModel.onQuestionBubbleAppeared()
         viewModel.onCharacterSettled()
 
-        // Let the 25s timer expire naturally (lives 3 -> 2)
-        val firstQ = viewModel.uiState.value.currentQuestion!!
+        // Let the timer expire naturally (lives 3 -> 2)
         advanceMainLooper(viewModel.uiState.value.timerTotalMs + 200L)
 
         val duringTimeoutHelp = viewModel.uiState.value
@@ -232,11 +154,11 @@ class LearningHelpTest {
         assertEquals(2, duringTimeoutHelp.lives)
         assertEquals(1, duringTimeoutHelp.mistakesThisRound)
         assertEquals(DiverAnimationState.WRONG_WOBBLE, duringTimeoutHelp.diverAnimation)
-        assertEquals(BubbleState.CORRECT_GLOW, duringTimeoutHelp.bubbleStates[firstQ.correctIndex])
+        assertEquals(List(4) { BubbleState.DISABLED }, duringTimeoutHelp.bubbleStates)
         assertNotNull(duringTimeoutHelp.learningHelp)
-        assertEquals(firstQ.correctIndex, duringTimeoutHelp.learningHelp!!.correctOptionIndex)
+        assertTrue(LearningHelpFormatter.isFriendlyMessage(duringTimeoutHelp.learningHelp!!.friendlyMessage))
 
-        // Advance past ~1.55s help -> continues to next question with fresh timer ticking
+        // Advance past ~1.55s reaction -> continues to next question with fresh timer ticking
         advanceMainLooper(1700L)
         val nextState = viewModel.uiState.value
         assertEquals(GameScreenState.Playing, nextState.screen)
@@ -244,7 +166,6 @@ class LearningHelpTest {
         assertEquals(2, nextState.lives)
         assertEquals(nextState.timerTotalMs, nextState.timerRemainingMs)
 
-        // Question bubble appears and fresh timer starts ticking again
         viewModel.onQuestionBubbleAppeared()
         advanceMainLooper(400L)
         assertTrue(
@@ -254,7 +175,7 @@ class LearningHelpTest {
     }
 
     @Test
-    fun gameScreen_rendersGlowOnCorrectBubbleAndFriendlySpeechBubbleHint() {
+    fun gameScreen_afterWrongAnswerOrTimeout_showsFriendlyLineOnlyAndNoBubbleHighlight() {
         val context = appContext()
         GameProgressRepository(context).resetAllProgress()
         val viewModel = GameViewModel(context)
@@ -296,20 +217,37 @@ class LearningHelpTest {
         composeRule.mainClock.advanceTimeBy(250L)
         composeRule.waitForIdle()
 
-        // Verify soft glow and teacher friendly help + hint are visible on screen
-        composeRule.onNodeWithTag("correct_answer_glow", useUnmergedTree = true).assertIsDisplayed()
+        // No correct-answer highlight/glow and no extra hint/answer reveal line
+        assertEquals(0, composeRule.onAllNodesWithTag("correct_answer_glow", useUnmergedTree = true).fetchSemanticsNodes().size)
+        assertEquals(0, composeRule.onAllNodesWithTag("teacher_learning_hint_text", useUnmergedTree = true).fetchSemanticsNodes().size)
         composeRule.onNodeWithTag("teacher_learning_help_text", useUnmergedTree = true).assertIsDisplayed()
-        composeRule.onNodeWithTag("teacher_learning_hint_text", useUnmergedTree = true)
-            .assertIsDisplayed()
-            .assertTextContains(viewModel.uiState.value.learningHelp!!.hintText!!, substring = true)
 
-        // Advance main looper + compose clock past 1.55s help -> glow clears and next question appears
+        // Advance past wrong-answer pause -> next question appears, then let timer time out
         advanceMainLooper(1700L)
+        composeRule.runOnUiThread {
+            viewModel.onQuestionBubbleAppeared()
+            viewModel.onCharacterSettled()
+        }
         composeRule.mainClock.advanceTimeByFrame()
-        composeRule.mainClock.advanceTimeBy(400L)
+        composeRule.mainClock.advanceTimeBy(500L)
+        composeRule.waitForIdle()
+
+        var guard = 0
+        while (viewModel.uiState.value.learningHelp == null && guard < 150) {
+            advanceMainLooper(250L)
+            guard++
+        }
+        val st = viewModel.uiState.value
+        assertNotNull(
+            "Expected learningHelp != null after ${guard * 250L}ms, screen=${st.screen}, lives=${st.lives}, remaining=${st.timerRemainingMs}, isProcessing=${st.isProcessingAnswer}, isAppearing=${st.isQuestionAppearing}",
+            st.learningHelp
+        )
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.mainClock.advanceTimeBy(350L)
         composeRule.waitForIdle()
 
         assertEquals(0, composeRule.onAllNodesWithTag("correct_answer_glow", useUnmergedTree = true).fetchSemanticsNodes().size)
-        composeRule.onNodeWithTag("question_prompt_text", useUnmergedTree = true).assertIsDisplayed()
+        assertEquals(0, composeRule.onAllNodesWithTag("teacher_learning_hint_text", useUnmergedTree = true).fetchSemanticsNodes().size)
+        composeRule.onNodeWithTag("teacher_learning_help_text", useUnmergedTree = true).assertIsDisplayed()
     }
 }

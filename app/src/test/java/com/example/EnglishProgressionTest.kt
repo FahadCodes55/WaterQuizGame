@@ -1,6 +1,7 @@
 package com.example
 
 import com.example.data.generator.EnglishBeginnerQuestions
+import com.example.data.generator.EnglishHardProgressionQuestions
 import com.example.data.generator.EnglishMediumProgressionQuestions
 import com.example.data.generator.EnglishQuestionBank
 import com.example.data.model.EnglishLevel
@@ -315,5 +316,192 @@ class EnglishProgressionTest {
         // Beginner timers remain completely unchanged
         assertEquals(30, EnglishProgressionCatalog.timerSecondsForQuestion(EnglishLevel.BEGINNER, 1, wordQ))
         assertEquals(30, EnglishProgressionCatalog.timerSecondsForQuestion(EnglishLevel.BEGINNER, 1, readingQ))
+    }
+
+    @Test
+    fun hardAll4Rounds_have40PlusQuestionsAndGenerate220RoundsWithRampTypeMixAndNoTripleRun() {
+        val random = Random(202611)
+        for (round in 1..EnglishLevel.HARD.totalRounds) {
+            val bank = EnglishHardProgressionQuestions.candidatesFor(round)
+            assertTrue(
+                "Hard R$round must have >= 40 questions in bank, got ${bank.size}",
+                bank.size >= 40
+            )
+            val tierBySig = bank.associate { (tier, q) ->
+                "${q.prompt}|${q.visual}|${q.options[q.correctIndex]}" to tier
+            }
+            val distinctBankTypes = bank.map { it.second.questionType }.toSet()
+            assertTrue(
+                "Hard R$round bank must mix >= 5 question types, got $distinctBankTypes",
+                distinctBankTypes.size >= 5
+            )
+
+            // Validate every bank item individually
+            for ((tier, q) in bank) {
+                assertTrue("Tier must be 0..2", tier in 0..2)
+                assertTrue("Hard R$round prompt must not be blank", q.prompt.isNotBlank())
+                assertEquals("Must have 4 options (Hard R$round: '${q.prompt}')", 4, q.options.size)
+                assertEquals(
+                    "All 4 options must be distinct in '${q.prompt}' -> ${q.options}",
+                    4,
+                    q.options.toSet().size
+                )
+                assertTrue("All options must be non-blank (Hard R$round)", q.options.all { it.isNotBlank() })
+                if (q.questionType == QuestionType.MINI_READING) {
+                    val wordCount = q.prompt.trim().split(Regex("\\s+")).size
+                    assertTrue(
+                        "Hard mini reading must be <= 40 words (got $wordCount): '${q.prompt}'",
+                        wordCount <= 40
+                    )
+                    assertTrue(
+                        "Hard mini reading must separate passage and question with newline: '${q.prompt}'",
+                        q.prompt.contains("\n")
+                    )
+                }
+            }
+
+            // Generate 220 complete 8-question rounds
+            EnglishQuestionBank.resetHistory()
+            val seenAcrossRounds = mutableSetOf<String>()
+            for (rIdx in 0 until 220) {
+                EnglishQuestionBank.resetRoundHistory()
+                val seenInRound = mutableSetOf<String>()
+                val roundTypes = mutableListOf<QuestionType>()
+
+                for (qIdx in 0 until 8) {
+                    val q = EnglishQuestionBank.generateQuestion(
+                        level = EnglishLevel.HARD,
+                        roundInLevel = round,
+                        questionIndexInRound = qIdx,
+                        random = random
+                    )
+                    assertTrue("Prompt non-blank", q.prompt.isNotBlank())
+                    assertEquals(4, q.options.size)
+                    assertEquals(4, q.options.toSet().size)
+                    assertTrue(q.correctIndex in 0..3)
+                    assertTrue(q.options.all { it.isNotBlank() })
+
+                    when (q.questionType) {
+                        QuestionType.PICTURE_SINGLE -> {
+                            val v = q.visual as? QuestionVisual.SingleEmoji
+                            assertNotNull("Hard PICTURE_SINGLE must have SingleEmoji", v)
+                            assertTrue(v!!.emoji.isNotBlank())
+                        }
+                        QuestionType.WEATHER_NATURE_ICON -> {
+                            val v = q.visual as? QuestionVisual.WeatherNatureIcon
+                            assertNotNull("Hard WEATHER_NATURE_ICON must have WeatherNatureIcon", v)
+                            assertTrue(v!!.kind.isNotBlank())
+                        }
+                        else -> Unit
+                    }
+
+                    val sig = "${q.prompt}|${q.visual}|${q.options[q.correctIndex]}"
+                    assertTrue("No repeat inside Hard R$round round #$rIdx Q$qIdx: $sig", seenInRound.add(sig))
+                    seenAcrossRounds.add(sig)
+
+                    val expectedTier = when (qIdx) {
+                        in 0..1 -> 0
+                        in 2..4 -> 1
+                        else -> 2
+                    }
+                    assertEquals(
+                        "Difficulty ramp broken at Hard R$round round #$rIdx Q$qIdx ('${q.prompt}')",
+                        expectedTier,
+                        tierBySig[sig]
+                    )
+
+                    roundTypes.add(q.questionType)
+                    if (roundTypes.size >= 3) {
+                        val n = roundTypes.size
+                        assertFalse(
+                            "More than 2 same QuestionType in a row at Hard R$round round #$rIdx: $roundTypes",
+                            roundTypes[n - 1] == roundTypes[n - 2] && roundTypes[n - 1] == roundTypes[n - 3]
+                        )
+                    }
+                }
+
+                assertTrue(
+                    "Hard R$round round #$rIdx must use >= 5 question types, got ${roundTypes.toSet()}",
+                    roundTypes.toSet().size >= 5
+                )
+            }
+            assertTrue(
+                "Hard R$round should exercise >= 40 distinct questions over 220 rounds (got ${seenAcrossRounds.size})",
+                seenAcrossRounds.size >= 40
+            )
+        }
+    }
+
+    @Test
+    fun hardSameRoundStarted50TimesWithFreshSeeds_isNotIdentical() {
+        for (round in 1..EnglishLevel.HARD.totalRounds) {
+            val sets = mutableSetOf<List<String>>()
+            for (attempt in 0 until 50) {
+                EnglishQuestionBank.resetHistory()
+                val attemptSignatures = (0 until 8).map { qIdx ->
+                    val q = EnglishQuestionBank.generateQuestion(
+                        level = EnglishLevel.HARD,
+                        roundInLevel = round,
+                        questionIndexInRound = qIdx,
+                        random = Random.Default
+                    )
+                    "${q.prompt}|${q.options[q.correctIndex]}"
+                }
+                sets.add(attemptSignatures)
+            }
+            assertTrue(
+                "Starting Hard R$round 50 times should produce varied question sets (got ${sets.size} distinct sets)",
+                sets.size >= 20
+            )
+        }
+    }
+
+    @Test
+    fun hardRounds_doNotRepeatWithin20QuestionSessionHistory() {
+        val random = Random(7373)
+        for (round in 1..EnglishLevel.HARD.totalRounds) {
+            EnglishQuestionBank.resetHistory()
+            val window20 = mutableSetOf<String>()
+            for (i in 0 until 20) {
+                if (i % 8 == 0) {
+                    EnglishQuestionBank.resetRoundHistory()
+                }
+                val q = EnglishQuestionBank.generateQuestion(
+                    level = EnglishLevel.HARD,
+                    roundInLevel = round,
+                    questionIndexInRound = i % 8,
+                    random = random
+                )
+                val sig = "${q.prompt}|${q.visual}|${q.options[q.correctIndex]}"
+                assertTrue("Repeated within 20-question history in Hard R$round at step $i: $sig", window20.add(sig))
+            }
+            assertEquals(20, window20.size)
+        }
+    }
+
+    @Test
+    fun hardTimers_areShorterThanMediumForWords_andPlus8ForReading() {
+        val wordQ = Question("If it rains, we ___ inside.", listOf("will stay", "stayed", "a", "b"), 0, questionType = QuestionType.FILL_BLANK)
+        val readingQ = Question("Line one. Line two. Line three.\nWhy?", listOf("yes", "no", "a", "b"), 0, questionType = QuestionType.MINI_READING)
+
+        val minMediumBase = (1..EnglishLevel.MEDIUM.totalRounds).minOf {
+            EnglishProgressionCatalog.timerSecondsFor(EnglishLevel.MEDIUM, it)
+        }
+        val maxMediumBase = (1..EnglishLevel.MEDIUM.totalRounds).maxOf {
+            EnglishProgressionCatalog.timerSecondsFor(EnglishLevel.MEDIUM, it)
+        }
+
+        for (round in 1..EnglishLevel.HARD.totalRounds) {
+            val hardBase = EnglishProgressionCatalog.timerSecondsFor(EnglishLevel.HARD, round)
+            val mediumSameIndex = EnglishProgressionCatalog.timerSecondsFor(EnglishLevel.MEDIUM, round)
+            assertTrue(
+                "Hard base timer ($hardBase) in R$round must be shorter than Medium R$round ($mediumSameIndex)",
+                hardBase < mediumSameIndex
+            )
+            assertEquals(hardBase, EnglishProgressionCatalog.timerSecondsForQuestion(EnglishLevel.HARD, round, wordQ))
+            assertEquals(hardBase + 8, EnglishProgressionCatalog.timerSecondsForQuestion(EnglishLevel.HARD, round, readingQ))
+        }
+        assertTrue(EnglishProgressionCatalog.timerSecondsFor(EnglishLevel.HARD, 1) < maxMediumBase)
+        assertTrue(EnglishProgressionCatalog.timerSecondsFor(EnglishLevel.HARD, EnglishLevel.HARD.totalRounds) < minMediumBase)
     }
 }

@@ -11,14 +11,16 @@ object EnglishEasyQuestions {
         word: String,
         wrong1: String,
         wrong2: String,
-        wrong3: String
+        wrong3: String,
+        clue: String
     ) = Question(
         prompt = "What is this?",
         options = listOf(word, wrong1, wrong2, wrong3),
         correctIndex = 0,
         questionType = QuestionType.PICTURE_SINGLE,
         visual = QuestionVisual.SingleEmoji(emoji),
-        spokenText = "What is shown in the picture?"
+        spokenText = "What is shown in the picture?",
+        clue = clue
     )
 
     private fun firstLetter(
@@ -34,7 +36,8 @@ object EnglishEasyQuestions {
         correctIndex = 0,
         questionType = QuestionType.PICTURE_SINGLE,
         visual = QuestionVisual.SingleEmoji(emoji),
-        spokenText = "What letter does $word start with?"
+        spokenText = "What letter does $word start with?",
+        clue = "Say '$word' out loud and listen to its very beginning sound."
     )
 
     private fun missingLetter(
@@ -51,39 +54,40 @@ object EnglishEasyQuestions {
         correctIndex = 0,
         questionType = QuestionType.PICTURE_SINGLE,
         visual = QuestionVisual.SingleEmoji(emoji),
-        spokenText = "Fill in the missing letter for $word."
+        spokenText = "Fill in the missing letter for $word.",
+        clue = "Look at this picture and sound out the blank spot."
     )
 
     val list: List<Question> = listOf(
         // 1. Pick the correct word for a large picture (28 items)
-        picWord("🐱", "Cat", "Dog", "Sun", "Bus"),
-        picWord("🐶", "Dog", "Cat", "Pig", "Hat"),
-        picWord("🐟", "Fish", "Frog", "Duck", "Crab"),
-        picWord("🍎", "Apple", "Banana", "Grape", "Lemon"),
-        picWord("🍌", "Banana", "Apple", "Pear", "Cherry"),
-        picWord("☀️", "Sun", "Moon", "Star", "Cloud"),
-        picWord("🌙", "Moon", "Sun", "Tree", "Boat"),
-        picWord("⭐", "Star", "Moon", "Ball", "Book"),
-        picWord("🦆", "Duck", "Frog", "Bear", "Lion"),
-        picWord("🐸", "Frog", "Fish", "Duck", "Worm"),
-        picWord("🐢", "Turtle", "Rabbit", "Monkey", "Horse"),
-        picWord("🚗", "Car", "Boat", "Bus", "Bike"),
-        picWord("🚌", "Bus", "Car", "Ship", "Train"),
-        picWord("⚽", "Ball", "Book", "Cake", "Shoe"),
-        picWord("🎩", "Hat", "Shoe", "Sock", "Coat"),
-        picWord("📖", "Book", "Ball", "Desk", "Pen"),
-        picWord("🐻", "Bear", "Lion", "Fox", "Owl"),
-        picWord("🐷", "Pig", "Cow", "Hen", "Duck"),
-        picWord("🦁", "Lion", "Bear", "Wolf", "Frog"),
-        picWord("🐝", "Bee", "Ant", "Bird", "Fish"),
-        picWord("🌳", "Tree", "Flower", "Grass", "Leaf"),
-        picWord("🚢", "Ship", "Car", "Bus", "Bike"),
-        picWord("🎂", "Cake", "Bread", "Milk", "Apple"),
-        picWord("🔑", "Key", "Door", "Lock", "Clock"),
-        picWord("🍓", "Berry", "Apple", "Lemon", "Banana"),
-        picWord("🦊", "Fox", "Bear", "Dog", "Cat"),
-        picWord("🦉", "Owl", "Duck", "Bee", "Bat"),
-        picWord("🐳", "Whale", "Crab", "Frog", "Duck"),
+        picWord("🐱", "Cat", "Dog", "Sun", "Bus", "A furry pet that purrs and meows."),
+        picWord("🐶", "Dog", "Cat", "Pig", "Hat", "A friendly pet that wags its tail and barks."),
+        picWord("🐟", "Fish", "Frog", "Duck", "Crab", "Swims underwater with fins and scales."),
+        picWord("🍎", "Apple", "Banana", "Grape", "Lemon", "A round crunchy fruit, often shiny red."),
+        picWord("🍌", "Banana", "Apple", "Pear", "Cherry", "A long yellow fruit you peel before eating."),
+        picWord("☀️", "Sun", "Moon", "Star", "Cloud", "Shines bright gold in the daytime sky."),
+        picWord("🌙", "Moon", "Sun", "Tree", "Boat", "Glows softly in the night sky."),
+        picWord("⭐", "Star", "Moon", "Ball", "Book", "Twinkles high in space at night."),
+        picWord("🦆", "Duck", "Frog", "Bear", "Lion", "Swims on ponds and says quack."),
+        picWord("🐸", "Frog", "Fish", "Duck", "Worm", "Hops near ponds and says ribbit."),
+        picWord("🐢", "Turtle", "Rabbit", "Monkey", "Horse", "Carries a hard shell on its back."),
+        picWord("🚗", "Car", "Boat", "Bus", "Bike", "Drives on roads with four wheels."),
+        picWord("🚌", "Bus", "Car", "Ship", "Train", "A big road vehicle carrying many riders."),
+        picWord("⚽", "Ball", "Book", "Cake", "Shoe", "Round toy you kick in soccer."),
+        picWord("🎩", "Hat", "Shoe", "Sock", "Coat", "You wear this on top of your head."),
+        picWord("📖", "Book", "Ball", "Desk", "Pen", "Has printed pages you open and read."),
+        picWord("🐻", "Bear", "Lion", "Fox", "Owl", "A big furry forest animal."),
+        picWord("🐷", "Pig", "Cow", "Hen", "Duck", "A pink farm animal that says oink."),
+        picWord("🦁", "Lion", "Bear", "Wolf", "Frog", "Big wild animal with a golden mane."),
+        picWord("🐝", "Bee", "Ant", "Bird", "Fish", "Buzzes around flowers making honey."),
+        picWord("🌳", "Tree", "Flower", "Grass", "Leaf", "Tall plant with a wooden trunk and green leaves."),
+        picWord("🚢", "Ship", "Car", "Bus", "Bike", "Sails across deep ocean waters."),
+        picWord("🎂", "Cake", "Bread", "Milk", "Apple", "Sweet birthday treat with candles on top."),
+        picWord("🔑", "Key", "Door", "Lock", "Clock", "Small metal tool that unlocks doors."),
+        picWord("🍓", "Berry", "Apple", "Lemon", "Banana", "Small sweet red fruit covered in tiny seeds."),
+        picWord("🦊", "Fox", "Bear", "Dog", "Cat", "Orange woodland animal with a bushy tail."),
+        picWord("🦉", "Owl", "Duck", "Bee", "Bat", "Wise night bird with big round eyes."),
+        picWord("🐳", "Whale", "Crab", "Frog", "Duck", "Giant ocean mammal that spouts water."),
 
         // 2. Pick the first letter with a large picture (24 items)
         firstLetter("🐱", "Cat", "C", "B", "M", "T"),

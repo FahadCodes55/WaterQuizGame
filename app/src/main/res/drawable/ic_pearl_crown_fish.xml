@@ -1,0 +1,100 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="120dp"
+    android:viewportWidth="120"
+    android:viewportHeight="120">
+
+    <!-- Back dorsal fin -->
+    <path
+        android:fillColor="#FF8A65"
+        android:pathData="M42,40 C48,27 65,26 73,38 L52,44 Z" />
+
+    <!-- Tail fin -->
+    <path
+        android:fillColor="#4DD0E1"
+        android:pathData="M86,62 L108,43 C112,53 112,71 108,81 Z" />
+    <path
+        android:fillColor="#80DEEA"
+        android:pathData="M88,62 L104,50 C106,57 106,67 104,74 Z" />
+
+    <!-- Main fish body -->
+    <path
+        android:fillColor="#FFAB91"
+        android:pathData="M20,63 C20,44 39,34 62,36 C78,38 90,49 92,62 C90,76 77,88 59,89 C38,90 20,80 20,63 Z" />
+
+    <!-- Iridescent aqua belly wave -->
+    <path
+        android:fillColor="#B2EBF2"
+        android:pathData="M24,69 C34,76 52,80 71,76 C80,74 86,69 89,64 C85,78 73,87 57,88 C40,89 27,81 24,69 Z" />
+
+    <!-- Decorative pearl-pink scale arcs -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFE0B2"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round"
+        android:pathData="M50,53 C54,57 54,65 50,69 M61,51 C66,56 66,66 61,71 M72,54 C76,58 76,65 72,69" />
+
+    <!-- Bottom ventral fin -->
+    <path
+        android:fillColor="#4DD0E1"
+        android:pathData="M48,84 C50,94 61,95 66,85 Z" />
+
+    <!-- Side pectoral fin -->
+    <path
+        android:fillColor="#FFD54F"
+        android:pathData="M46,66 C56,64 62,70 55,77 C49,78 44,72 46,66 Z" />
+
+    <!-- Cute eye -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M34,57 m-6.5,0 a6.5,6.5 0 1,0 13,0 a6.5,6.5 0 1,0 -13,0" />
+    <path
+        android:fillColor="#003366"
+        android:pathData="M33.2,57 m-3.6,0 a3.6,3.6 0 1,0 7.2,0 a3.6,3.6 0 1,0 -7.2,0" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M31.6,55.2 m-1.4,0 a1.4,1.4 0 1,0 2.8,0 a1.4,1.4 0 1,0 -2.8,0" />
+
+    <!-- Rosy cheek & gentle smile -->
+    <path
+        android:fillColor="#FF7043"
+        android:fillAlpha="0.45"
+        android:pathData="M38,67 m-3.5,0 a3.5,2.4 0 1,0 7,0 a3.5,2.4 0 1,0 -7,0" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#003366"
+        android:strokeWidth="2.3"
+        android:strokeLineCap="round"
+        android:pathData="M24,66 C27,70 31,70 34,67" />
+
+    <!-- Golden Crown -->
+    <path
+        android:fillColor="#FFD54F"
+        android:strokeColor="#F57F17"
+        android:strokeWidth="1.8"
+        android:strokeLineJoin="round"
+        android:pathData="M35,38 L32,20 L43,29 L50,14 L57,29 L68,20 L65,38 Z" />
+
+    <!-- Three luminous pearls on the crown -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#81D4FA"
+        android:strokeWidth="1.2"
+        android:pathData="M32,19 m-3.6,0 a3.6,3.6 0 1,0 7.2,0 a3.6,3.6 0 1,0 -7.2,0" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#81D4FA"
+        android:strokeWidth="1.2"
+        android:pathData="M50,13 m-4.3,0 a4.3,4.3 0 1,0 8.6,0 a4.3,4.3 0 1,0 -8.6,0" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#81D4FA"
+        android:strokeWidth="1.2"
+        android:pathData="M68,19 m-3.6,0 a3.6,3.6 0 1,0 7.2,0 a3.6,3.6 0 1,0 -7.2,0" />
+
+    <!-- Tiny pearl bubbles -->
+    <path
+        android:fillColor="#E1F5FE"
+        android:pathData="M14,50 m-2.6,0 a2.6,2.6 0 1,0 5.2,0 a2.6,2.6 0 1,0 -5.2,0 M10,38 m-1.8,0 a1.8,1.8 0 1,0 3.6,0 a1.8,1.8 0 1,0 -3.6,0" />
+</vector>

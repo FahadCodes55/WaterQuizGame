@@ -65,6 +65,7 @@ fun ZoneTravelScreen(
     selectedCharacter: DiverCharacterInfo = DiverCatalog.OLLIE,
     onComplete: () -> Unit,
     onBackHome: () -> Unit,
+    onTapSound: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val latestOnComplete by rememberUpdatedState(onComplete)
@@ -130,7 +131,12 @@ fun ZoneTravelScreen(
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
-                onClick = { triggerCompleteOnce() }
+                onClick = {
+                    if (!hasFinished) {
+                        onTapSound()
+                    }
+                    triggerCompleteOnce()
+                }
             )
             .testTag("zone_travel_screen")
     ) {

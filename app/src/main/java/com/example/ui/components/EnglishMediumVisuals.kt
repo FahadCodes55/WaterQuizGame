@@ -327,6 +327,117 @@ internal fun WeatherNatureIconVisual(visual: QuestionVisual.WeatherNatureIcon) {
                         center = Offset(cx, cy)
                     )
                 }
+                "volcano" -> {
+                    val mountain = Path().apply {
+                        moveTo(cx - w * 0.34f, cy + h * 0.34f)
+                        lineTo(cx - w * 0.11f, cy - h * 0.08f)
+                        lineTo(cx + w * 0.11f, cy - h * 0.08f)
+                        lineTo(cx + w * 0.34f, cy + h * 0.34f)
+                        close()
+                    }
+                    drawPath(mountain, Color(0xFF6D4C41))
+                    val lavaFlow = Path().apply {
+                        moveTo(cx - w * 0.07f, cy - h * 0.08f)
+                        lineTo(cx + w * 0.07f, cy - h * 0.08f)
+                        lineTo(cx + w * 0.04f, cy + h * 0.14f)
+                        lineTo(cx - w * 0.02f, cy + h * 0.06f)
+                        lineTo(cx - w * 0.08f, cy + h * 0.18f)
+                        close()
+                    }
+                    drawPath(lavaFlow, Color(0xFFFF5722))
+                    drawCircle(Color(0xFFFF7043), radius = w * 0.08f, center = Offset(cx, cy - h * 0.17f))
+                    drawCircle(Color(0xFFFFCA28), radius = w * 0.055f, center = Offset(cx - w * 0.07f, cy - h * 0.27f))
+                    drawCircle(Color(0xFFFFCA28), radius = w * 0.045f, center = Offset(cx + w * 0.08f, cy - h * 0.25f))
+                }
+                "lightning" -> {
+                    val bolt = Path().apply {
+                        moveTo(cx + w * 0.08f, cy - h * 0.36f)
+                        lineTo(cx - w * 0.18f, cy + h * 0.03f)
+                        lineTo(cx + w * 0.01f, cy + h * 0.03f)
+                        lineTo(cx - w * 0.10f, cy + h * 0.37f)
+                        lineTo(cx + w * 0.20f, cy - h * 0.05f)
+                        lineTo(cx + w * 0.01f, cy - h * 0.05f)
+                        close()
+                    }
+                    drawPath(bolt, Color(0xFFFFCA28))
+                    drawPath(
+                        path = bolt,
+                        color = Color(0xFFEF6C00),
+                        style = Stroke(width = 2.dp.toPx(), join = StrokeJoin.Round)
+                    )
+                }
+                "piano" -> {
+                    val left = cx - w * 0.36f
+                    val top = cy - h * 0.24f
+                    val width = w * 0.72f
+                    val height = h * 0.50f
+                    drawRect(Color(0xFF263238), Offset(left - 2.dp.toPx(), top - 4.dp.toPx()), Size(width + 4.dp.toPx(), height + 6.dp.toPx()))
+                    val keyW = width / 5f
+                    for (k in 0 until 5) {
+                        val kx = left + k * keyW
+                        drawRect(Color.White, Offset(kx + 1.dp.toPx(), top), Size(keyW - 2.dp.toPx(), height))
+                    }
+                    for (k in listOf(0, 1, 3)) {
+                        val bx = left + (k + 0.68f) * keyW
+                        drawRect(Color(0xFF1C262B), Offset(bx, top), Size(keyW * 0.62f, height * 0.60f))
+                    }
+                }
+                "guitar" -> {
+                    // Acoustic guitar angled slightly
+                    drawCircle(Color(0xFFD9822B), radius = w * 0.21f, center = Offset(cx - w * 0.08f, cy + h * 0.16f))
+                    drawCircle(Color(0xFFD9822B), radius = w * 0.15f, center = Offset(cx + w * 0.02f, cy + h * 0.01f))
+                    drawCircle(Color(0xFF4E342E), radius = w * 0.065f, center = Offset(cx - w * 0.01f, cy + h * 0.06f))
+                    drawLine(
+                        color = Color(0xFF5D4037),
+                        start = Offset(cx + w * 0.05f, cy - h * 0.04f),
+                        end = Offset(cx + w * 0.30f, cy - h * 0.34f),
+                        strokeWidth = 6.dp.toPx(),
+                        cap = StrokeCap.Round
+                    )
+                    drawLine(
+                        color = Color(0xFFFFF8E1),
+                        start = Offset(cx - w * 0.11f, cy + h * 0.18f),
+                        end = Offset(cx + w * 0.29f, cy - h * 0.33f),
+                        strokeWidth = 1.5.dp.toPx()
+                    )
+                }
+                "penguin" -> {
+                    // Feet
+                    drawOval(Color(0xFFFF8F00), Offset(cx - w * 0.18f, cy + h * 0.28f), Size(w * 0.15f, h * 0.09f))
+                    drawOval(Color(0xFFFF8F00), Offset(cx + w * 0.03f, cy + h * 0.28f), Size(w * 0.15f, h * 0.09f))
+                    // Body + Head
+                    drawOval(Color(0xFF263238), Offset(cx - w * 0.22f, cy - h * 0.12f), Size(w * 0.44f, h * 0.44f))
+                    drawCircle(Color(0xFF263238), radius = w * 0.17f, center = Offset(cx, cy - h * 0.18f))
+                    // White belly
+                    drawOval(Color.White, Offset(cx - w * 0.14f, cy - h * 0.03f), Size(w * 0.28f, h * 0.31f))
+                    // Eyes
+                    drawCircle(Color.White, radius = w * 0.042f, center = Offset(cx - w * 0.06f, cy - h * 0.21f))
+                    drawCircle(Color.White, radius = w * 0.042f, center = Offset(cx + w * 0.06f, cy - h * 0.21f))
+                    drawCircle(Color.Black, radius = w * 0.022f, center = Offset(cx - w * 0.06f, cy - h * 0.21f))
+                    drawCircle(Color.Black, radius = w * 0.022f, center = Offset(cx + w * 0.06f, cy - h * 0.21f))
+                    // Orange beak
+                    val beak = Path().apply {
+                        moveTo(cx - w * 0.06f, cy - h * 0.15f)
+                        lineTo(cx + w * 0.06f, cy - h * 0.15f)
+                        lineTo(cx, cy - h * 0.07f)
+                        close()
+                    }
+                    drawPath(beak, Color(0xFFFF9800))
+                }
+                "coin" -> {
+                    val r = w * 0.31f
+                    drawCircle(Color(0xFFFFCA28), radius = r, center = Offset(cx, cy))
+                    drawCircle(Color(0xFFFFB300), radius = r * 0.78f, center = Offset(cx, cy), style = Stroke(3.dp.toPx()))
+                    drawCircle(Color(0xFFE65100), radius = r, center = Offset(cx, cy), style = Stroke(2.5.dp.toPx()))
+                    // Shine bar inside coin
+                    drawLine(
+                        color = Color(0xFFFFF8E1),
+                        start = Offset(cx, cy - r * 0.42f),
+                        end = Offset(cx, cy + r * 0.42f),
+                        strokeWidth = 4.dp.toPx(),
+                        cap = StrokeCap.Round
+                    )
+                }
                 else -> {
                     // Volcano / earth cone
                     val mountain = Path().apply {

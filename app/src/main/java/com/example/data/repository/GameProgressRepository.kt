@@ -2,12 +2,54 @@ package com.example.data.repository
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.example.data.model.AquariumCatalog
+import com.example.data.model.AquariumFriendInfo
 import com.example.data.model.Difficulty
 import com.example.data.model.EnglishLevel
 import com.example.data.model.GameMode
 import com.example.data.model.MathLevel
+import com.example.data.model.PearlWeekCompletionResult
+import com.example.data.model.PearlWeekState
+import com.example.data.model.RoundRewardsResult
+import java.util.Calendar
+import java.util.Locale
+import kotlin.random.Random
 
-class GameProgressRepository(context: Context) {
+class GameProgressRepository(
+    context: Context,
+    private val dateProvider: () -> String = { currentLocalDateKey() }
+) {
+    companion object {
+        fun currentLocalDateKey(calendar: Calendar = Calendar.getInstance()): String {
+            val year = calendar.get(Calendar.YEAR)
+            val month = calendar.get(Calendar.MONTH) + 1
+            val day = calendar.get(Calendar.DAY_OF_MONTH)
+            return String.format(Locale.US, "%04d-%02d-%02d", year, month, day)
+        }
+
+        fun weekStartAndDayIndex(dateKey: String): Pair<String, Int>? {
+            val parts = dateKey.split("-")
+            if (parts.size != 3) return null
+            val year = parts[0].toIntOrNull() ?: return null
+            val month = parts[1].toIntOrNull() ?: return null
+            val day = parts[2].toIntOrNull() ?: return null
+            if (month !in 1..12 || day !in 1..31) return null
+            val cal = Calendar.getInstance(Locale.US).apply {
+                isLenient = false
+                clear()
+                set(year, month - 1, day, 12, 0, 0)
+            }
+            return try {
+                val dayOfWeek = cal.get(Calendar.DAY_OF_WEEK)
+                val dayIndex = (dayOfWeek - Calendar.MONDAY + 7) % 7
+                cal.add(Calendar.DAY_OF_MONTH, -dayIndex)
+                currentLocalDateKey(cal) to dayIndex
+            } catch (_: IllegalArgumentException) {
+                null
+            }
+        }
+    }
+
     private val prefs: SharedPreferences =
         context.getSharedPreferences("coral_climb_prefs", Context.MODE_PRIVATE)
 
@@ -79,6 +121,12 @@ class GameProgressRepository(context: Context) {
             .putBoolean("key_sfx_enabled", enabled)
             .putBoolean("key_is_muted", muted)
             .apply()
+    }
+
+    fun isTutorialSeen(): Boolean = prefs.getBoolean("key_tutorial_seen", false)
+
+    fun setTutorialSeen(seen: Boolean = true) {
+        prefs.edit().putBoolean("key_tutorial_seen", seen).apply()
     }
 
     fun getBestScore(mode: GameMode, difficulty: Difficulty): Int {
@@ -226,6 +274,244 @@ class GameProgressRepository(context: Context) {
         }
     }
 
+    fun currentDateKey(): String = dateProvider()
+
+    private fun migrateLegacyStickersIfNeeded() {
+        if (prefs.contains("key_aquarium_friends")) return
+        val legacy = prefs.getStringSet("key_unlocked_stickers", null) ?: return
+        val migrated = HashSet<String>()
+        for (id in legacy) {
+            AquariumCatalog.migrateLegacyStickerId(id)?.let { migrated.add(it) }
+        }
+        prefs.edit().putStringSet("key_aquarium_friends", migrated).apply()
+    }
+
+    fun getUnlockedAquariumFriendIds(): Set<String> {
+        migrateLegacyStickersIfNeeded()
+        return prefs.getStringSet("key_aquarium_friends", null)?.toSet() ?: emptySet()
+    }
+
+    fun hasTodayFriendArrived(dateKey: String = currentDateKey()): Boolean {
+        return prefs.getString("key_aquarium_last_friend_date", null) == dateKey
+    }
+
+    fun getLastDailyGiftDate(): String? = prefs.getString("key_last_daily_gift_date", null)
+
+    fun isDailyGiftAvailable(dateKey: String = currentDateKey()): Boolean {
+        return getLastDailyGiftDate() != dateKey
+    }
+
+    fun claimDailyGift(dateKey: String = currentDateKey()): Boolean {
+        if (!isDailyGiftAvailable(dateKey)) return false
+        val newStars = getTotalStars() + 1
+        prefs.edit()
+            .putString("key_last_daily_gift_date", dateKey)
+            .putInt("key_total_stars", newStars)
+            .apply()
+        return true
+    }
+
+    private fun decodePearlSlots(mask: String?): MutableList<Boolean> {
+        return MutableList(7) { idx -> mask != null && idx < mask.length && mask[idx] == '1' }
+    }
+
+    private fun encodePearlSlots(slots: List<Boolean>): String {
+        return slots.joinToString(separator = "") { if (it) "1" else "0" }
+    }
+
+    private fun getLatestRecordedDate(): String? {
+        val pearlLatest = prefs.getString("key_pearl_latest_date", null)
+        val friendLatest = prefs.getString("key_aquarium_last_friend_date", null)
+        val playedDatesMax = prefs.getStringSet("key_pearl_played_dates", null)?.maxOrNull()
+        return listOfNotNull(pearlLatest, friendLatest, playedDatesMax).maxOrNull()
+    }
+
+    fun getPearlWeekState(dateKey: String = currentDateKey()): PearlWeekState {
+        val totalDays = prefs.getInt("key_pearl_total_days_played", 0)
+        val savedWeekStart = prefs.getString("key_pearl_week_start", null)
+        val savedSlots = decodePearlSlots(prefs.getString("key_pearl_week_slots", null))
+        val latestRecorded = getLatestRecordedDate()
+        val parsed = weekStartAndDayIndex(dateKey)
+            ?: return PearlWeekState(
+                weekStartDateKey = savedWeekStart.orEmpty(),
+                dayPearls = savedSlots.toList(),
+                todayDayIndex = null,
+                totalDaysPlayed = totalDays
+            )
+        val (currentWeekStart, currentDayIndex) = parsed
+
+        return when {
+            savedWeekStart == null -> {
+                if (latestRecorded != null && dateKey < latestRecorded) {
+                    PearlWeekState(
+                        weekStartDateKey = "",
+                        dayPearls = savedSlots.toList(),
+                        todayDayIndex = null,
+                        totalDaysPlayed = totalDays
+                    )
+                } else {
+                    prefs.edit()
+                        .putString("key_pearl_week_start", currentWeekStart)
+                        .putString("key_pearl_week_slots", "0000000")
+                        .apply()
+                    PearlWeekState(
+                        weekStartDateKey = currentWeekStart,
+                        dayPearls = List(7) { false },
+                        todayDayIndex = currentDayIndex,
+                        totalDaysPlayed = totalDays
+                    )
+                }
+            }
+            currentWeekStart > savedWeekStart -> {
+                prefs.edit()
+                    .putString("key_pearl_week_start", currentWeekStart)
+                    .putString("key_pearl_week_slots", "0000000")
+                    .apply()
+                PearlWeekState(
+                    weekStartDateKey = currentWeekStart,
+                    dayPearls = List(7) { false },
+                    todayDayIndex = currentDayIndex,
+                    totalDaysPlayed = totalDays
+                )
+            }
+            currentWeekStart < savedWeekStart -> {
+                // Device date moved backward before the saved week: preserve all pearls.
+                PearlWeekState(
+                    weekStartDateKey = savedWeekStart,
+                    dayPearls = savedSlots.toList(),
+                    todayDayIndex = null,
+                    totalDaysPlayed = totalDays
+                )
+            }
+            else -> {
+                val isBackwardWithinWeek = latestRecorded != null && dateKey < latestRecorded
+                PearlWeekState(
+                    weekStartDateKey = savedWeekStart,
+                    dayPearls = savedSlots.toList(),
+                    todayDayIndex = if (isBackwardWithinWeek) null else currentDayIndex,
+                    totalDaysPlayed = totalDays
+                )
+            }
+        }
+    }
+
+    fun recordRoundCompletedForPearlWeek(dateKey: String = currentDateKey()): PearlWeekCompletionResult {
+        return recordRoundCompletedRewards(dateKey).pearlWeekResult
+    }
+
+    fun recordRoundCompletedRewards(
+        dateKey: String = currentDateKey(),
+        random: Random = Random.Default
+    ): RoundRewardsResult {
+        val totalDays = prefs.getInt("key_pearl_total_days_played", 0)
+        val savedWeekStart = prefs.getString("key_pearl_week_start", null)
+        val savedSlots = decodePearlSlots(prefs.getString("key_pearl_week_slots", null))
+        val existingFriends = getUnlockedAquariumFriendIds()
+        val lastFriendDate = prefs.getString("key_aquarium_last_friend_date", null)
+        val latestRecorded = getLatestRecordedDate()
+
+        val parsed = weekStartAndDayIndex(dateKey)
+        val isBackward = parsed == null ||
+            (savedWeekStart != null && parsed.first < savedWeekStart) ||
+            (latestRecorded != null && dateKey < latestRecorded)
+
+        if (isBackward) {
+            return RoundRewardsResult(
+                pearlWeekResult = PearlWeekCompletionResult(
+                    state = PearlWeekState(
+                        weekStartDateKey = savedWeekStart.orEmpty(),
+                        dayPearls = savedSlots.toList(),
+                        todayDayIndex = null,
+                        totalDaysPlayed = totalDays
+                    ),
+                    pearlAddedToday = false,
+                    newlyUnlockedPearlCrownFish = false
+                ),
+                unlockedFriendIds = existingFriends,
+                newlyUnlockedDailyFriend = null,
+                showAquariumFullOnce = false,
+                hasTodayFriendArrived = lastFriendDate == dateKey
+            )
+        }
+
+        val (currentWeekStart, currentDayIndex) = parsed!!
+        val slots = if (savedWeekStart == null || currentWeekStart > savedWeekStart) {
+            MutableList(7) { false }
+        } else {
+            savedSlots
+        }
+
+        val pearlAddedToday = !slots[currentDayIndex]
+        slots[currentDayIndex] = true
+
+        val playedDates = HashSet(prefs.getStringSet("key_pearl_played_dates", emptySet()) ?: emptySet())
+        val isNewPlayedDate = playedDates.add(dateKey)
+        val updatedTotalDays = if (isNewPlayedDate) {
+            maxOf(totalDays + 1, playedDates.size)
+        } else {
+            totalDays
+        }
+
+        val updatedFriends = HashSet(existingFriends)
+        val newlyUnlockedCrownFish = slots.all { it } &&
+            AquariumCatalog.PEARL_CROWN_FISH_ID !in updatedFriends
+        if (newlyUnlockedCrownFish) {
+            updatedFriends.add(AquariumCatalog.PEARL_CROWN_FISH_ID)
+        }
+
+        var newlyUnlockedDailyFriend: AquariumFriendInfo? = null
+        var showAquariumFullOnce = false
+        var updatedLastFriendDate = lastFriendDate
+
+        val canAwardDailyFriendToday = lastFriendDate == null || dateKey > lastFriendDate
+        if (canAwardDailyFriendToday) {
+            val remainingDaily = AquariumCatalog.dailyFriends.filter { it.id !in updatedFriends }
+            if (remainingDaily.isNotEmpty()) {
+                val chosen = remainingDaily[random.nextInt(remainingDaily.size)]
+                updatedFriends.add(chosen.id)
+                newlyUnlockedDailyFriend = chosen
+                updatedLastFriendDate = dateKey
+            }
+            val allTwelveCollected = AquariumCatalog.dailyFriends.all { it.id in updatedFriends }
+            if (allTwelveCollected && !prefs.getBoolean("key_aquarium_full_shown", false)) {
+                showAquariumFullOnce = true
+            }
+        }
+
+        val editor = prefs.edit()
+            .putString("key_pearl_week_start", currentWeekStart)
+            .putString("key_pearl_week_slots", encodePearlSlots(slots))
+            .putInt("key_pearl_total_days_played", updatedTotalDays)
+            .putStringSet("key_pearl_played_dates", playedDates)
+            .putString("key_pearl_latest_date", dateKey)
+            .putStringSet("key_aquarium_friends", updatedFriends)
+        if (updatedLastFriendDate != null) {
+            editor.putString("key_aquarium_last_friend_date", updatedLastFriendDate)
+        }
+        if (showAquariumFullOnce) {
+            editor.putBoolean("key_aquarium_full_shown", true)
+        }
+        editor.apply()
+
+        val pearlState = PearlWeekState(
+            weekStartDateKey = currentWeekStart,
+            dayPearls = slots.toList(),
+            todayDayIndex = currentDayIndex,
+            totalDaysPlayed = updatedTotalDays
+        )
+        return RoundRewardsResult(
+            pearlWeekResult = PearlWeekCompletionResult(
+                state = pearlState,
+                pearlAddedToday = pearlAddedToday,
+                newlyUnlockedPearlCrownFish = newlyUnlockedCrownFish
+            ),
+            unlockedFriendIds = updatedFriends,
+            newlyUnlockedDailyFriend = newlyUnlockedDailyFriend,
+            showAquariumFullOnce = showAquariumFullOnce,
+            hasTodayFriendArrived = updatedLastFriendDate == dateKey
+        )
+    }
+
     fun resetAllProgress() {
         val editor = prefs.edit()
         editor.putInt("key_total_stars", 0)
@@ -249,6 +535,15 @@ class GameProgressRepository(context: Context) {
         }
         editor.putStringSet("key_unlocked_characters", hashSetOf("ollie"))
         editor.putString("key_selected_character", "ollie")
+        editor.remove("key_unlocked_stickers")
+        editor.remove("key_aquarium_friends")
+        editor.remove("key_aquarium_last_friend_date")
+        editor.remove("key_aquarium_full_shown")
+        editor.remove("key_pearl_week_start")
+        editor.remove("key_pearl_week_slots")
+        editor.remove("key_pearl_total_days_played")
+        editor.remove("key_pearl_played_dates")
+        editor.remove("key_pearl_latest_date")
         for (mode in GameMode.entries) {
             for (difficulty in Difficulty.entries) {
                 editor.remove("best_${mode.name}_${difficulty.name}")

@@ -36,6 +36,34 @@ object MathProgressionCatalog {
         return (level.startSeconds - progress * (level.startSeconds - level.endSeconds)).roundToInt()
     }
 
+    fun timerSecondsForQuestion(
+        level: MathLevel,
+        roundInLevel: Int,
+        question: Question
+    ): Int {
+        val baseSeconds = timerSecondsFor(level, roundInLevel)
+        if (level != MathLevel.HARD) return baseSeconds
+        val isChartOrAngle = question.questionType in HARD_BONUS_TIME_TYPES
+        return if (question.extraTimerSeconds > 0 || isChartOrAngle) {
+            baseSeconds + 5
+        } else {
+            baseSeconds
+        }
+    }
+
+    private val HARD_BONUS_TIME_TYPES = setOf(
+        QuestionType.BAR_CHART,
+        QuestionType.PICTOGRAM,
+        QuestionType.LINE_GRAPH,
+        QuestionType.DOT_PLOT,
+        QuestionType.PIE_CHART,
+        QuestionType.ANGLE_VISUAL,
+        QuestionType.ANGLE_ORDER,
+        QuestionType.STRAIGHT_LINE_ANGLE,
+        QuestionType.TRIANGLE_ANGLE,
+        QuestionType.PROTRACTOR_ANGLE
+    )
+
     fun globalRoundFor(level: MathLevel, roundInLevel: Int): Int {
         val clampedRound = roundInLevel.coerceIn(1, level.totalRounds)
         return level.globalRoundOffset + clampedRound
@@ -57,7 +85,7 @@ enum class EnglishLevel(
 ) {
     BEGINNER("Beginner", totalRounds = 6, startSeconds = 30, endSeconds = 25, globalRoundOffset = 0),
     MEDIUM("Medium", totalRounds = 5, startSeconds = 25, endSeconds = 20, globalRoundOffset = 6),
-    HARD("Hard", totalRounds = 4, startSeconds = 25, endSeconds = 18, globalRoundOffset = 11)
+    HARD("Hard", totalRounds = 4, startSeconds = 22, endSeconds = 16, globalRoundOffset = 11)
 }
 
 object EnglishProgressionCatalog {
@@ -74,11 +102,14 @@ object EnglishProgressionCatalog {
         question: Question
     ): Int {
         val baseSeconds = timerSecondsFor(level, roundInLevel)
-        return if (level == EnglishLevel.MEDIUM && question.questionType == QuestionType.MINI_READING) {
-            baseSeconds + 5
-        } else {
-            baseSeconds
+        if (question.questionType == QuestionType.MINI_READING) {
+            return when (level) {
+                EnglishLevel.BEGINNER -> baseSeconds
+                EnglishLevel.MEDIUM -> baseSeconds + 5
+                EnglishLevel.HARD -> baseSeconds + 8
+            }
         }
+        return baseSeconds
     }
 
     fun globalRoundFor(level: EnglishLevel, roundInLevel: Int): Int {
@@ -218,7 +249,24 @@ enum class QuestionType {
     MINI_READING,
     DIRECTION_MAP,
     WEATHER_NATURE_ICON,
-    CORRECT_SENTENCE
+    CORRECT_SENTENCE,
+    WORD_DEFINITION,
+    WORD_BUILDING,
+    TRANSFORMATION,
+    QUADRILATERAL,
+    CIRCLE_PART,
+    ROTATIONAL_SYMMETRY,
+    TRIANGLE_MEASURE,
+    TIMETABLE,
+    SHAPE_NET,
+    CUBOID_VOLUME,
+    PROTRACTOR_ANGLE,
+    LINE_GRAPH,
+    DOT_PLOT,
+    PIE_CHART,
+    PROBABILITY_BAG,
+    SPINNER,
+    FOUR_QUADRANT_GRID
 }
 
 data class ComparisonGroup(
@@ -361,6 +409,59 @@ sealed interface QuestionVisual {
         val kind: String,
         val label: String = ""
     ) : QuestionVisual
+    data class QuadrilateralVisual(val kind: String) : QuestionVisual
+    data class CirclePartVisual(val part: String) : QuestionVisual
+    data class RotationalShapeVisual(val shapeId: String) : QuestionVisual
+    data class TriangleMeasureVisual(
+        val base: Int,
+        val height: Int,
+        val sideA: Int,
+        val sideB: Int,
+        val unit: String = "cm",
+        val showHeight: Boolean = true
+    ) : QuestionVisual
+    data class TimetableVisual(
+        val title: String,
+        val colHeaders: List<String>,
+        val rows: List<List<String>>
+    ) : QuestionVisual
+    data class ShapeNetVisual(val shapeId: String) : QuestionVisual
+    data class CuboidVolumeVisual(
+        val length: Int,
+        val width: Int,
+        val height: Int,
+        val showUnitCubes: Boolean,
+        val unit: String = "cm"
+    ) : QuestionVisual
+    data class ProtractorAngleVisual(
+        val degrees: Int,
+        val startOnRight: Boolean = true
+    ) : QuestionVisual
+    data class LineGraphVisual(
+        val points: List<Pair<String, Int>>,
+        val scaleStep: Int = 5
+    ) : QuestionVisual
+    data class DotPlotVisual(
+        val counts: List<Pair<Int, Int>>,
+        val xLabel: String = ""
+    ) : QuestionVisual
+    data class PieChartVisual(
+        val slices: List<Triple<String, Int, Long>>
+    ) : QuestionVisual
+    data class ProbabilityBagVisual(
+        val items: List<Triple<String, Int, Long>>
+    ) : QuestionVisual
+    data class SpinnerVisual(
+        val sectors: List<Triple<String, Int, Long>>
+    ) : QuestionVisual
+    data class FourQuadrantGridVisual(
+        val maxCoord: Int = 4,
+        val points: List<Triple<String, Int, Int>>,
+        val polygon: List<Pair<Int, Int>> = emptyList(),
+        val mirrorAxis: String? = null,
+        val rotateCenter: Pair<Int, Int>? = null,
+        val rotateDir: String? = null
+    ) : QuestionVisual
 }
 
 data class Question(
@@ -368,9 +469,11 @@ data class Question(
     val options: List<String>,
     val correctIndex: Int,
     val hint: String = "",
+    val clue: String = "",
     val questionType: QuestionType = QuestionType.TEXT_ONLY,
     val visual: QuestionVisual? = null,
-    val spokenText: String? = null
+    val spokenText: String? = null,
+    val extraTimerSeconds: Int = 0
 )
 
 enum class DiverAnimationState {

@@ -20,13 +20,15 @@ object EnglishBeginnerQuestions {
         val word: String,
         val emoji: String,
         val category: String,
-        val tier: Int = 0
+        val tier: Int = 0,
+        val clue: String = ""
     )
 
     private data class ColorSpec(
         val name: String,
         val hex: Long,
-        val tier: Int
+        val tier: Int,
+        val clue: String
     )
 
     private data class MissingLetterSpec(
@@ -48,7 +50,8 @@ object EnglishBeginnerQuestions {
         val singular: String,
         val plural: String,
         val emoji: String,
-        val wrongs: List<String>
+        val wrongs: List<String>,
+        val clue: String
     )
 
     private data class OppositeSpec(
@@ -56,7 +59,8 @@ object EnglishBeginnerQuestions {
         val opposite: String,
         val emoji: String,
         val wrongs: List<String>,
-        val tier: Int
+        val tier: Int,
+        val clue: String
     )
 
     private data class CompoundSpec(
@@ -77,149 +81,149 @@ object EnglishBeginnerQuestions {
     // --- Categorized Beginner Word Pools (unambiguous emojis, child-safe ages 6-7) ---
 
     private val foodEatPool = listOf(
-        VocabItem("apple", "🍎", "food", 0),
-        VocabItem("banana", "🍌", "food", 0),
-        VocabItem("orange", "🍊", "food", 0),
-        VocabItem("pear", "🍐", "food", 0),
-        VocabItem("grapes", "🍇", "food", 0),
-        VocabItem("egg", "🥚", "food", 0),
-        VocabItem("bread", "🍞", "food", 0),
-        VocabItem("cake", "🍰", "food", 0),
-        VocabItem("pizza", "🍕", "food", 0),
-        VocabItem("carrot", "🥕", "food", 1),
-        VocabItem("cheese", "🧀", "food", 1),
-        VocabItem("cherries", "🍒", "food", 1),
-        VocabItem("pineapple", "🍍", "food", 1),
-        VocabItem("mango", "🥭", "food", 1),
-        VocabItem("tomato", "🍅", "food", 1),
-        VocabItem("potato", "🥔", "food", 2),
-        VocabItem("onion", "🧅", "food", 2),
-        VocabItem("rice", "🍚", "food", 2),
-        VocabItem("soup", "🍲", "food", 2),
-        VocabItem("sandwich", "🥪", "food", 2)
+        VocabItem("apple", "🍎", "food", 0, "Crunchy round red fruit from trees."),
+        VocabItem("banana", "🍌", "food", 0, "Long curved yellow fruit you peel."),
+        VocabItem("orange", "🍊", "food", 0, "Juicy round citrus fruit named for its colour."),
+        VocabItem("pear", "🍐", "food", 0, "Sweet green fruit shaped like a teardrop."),
+        VocabItem("grapes", "🍇", "food", 0, "Tiny round purple berries growing in bunches."),
+        VocabItem("egg", "🥚", "food", 0, "Oval breakfast food with a shell."),
+        VocabItem("bread", "🍞", "food", 0, "Soft baked loaf used to make toast."),
+        VocabItem("cake", "🍰", "food", 0, "Sweet baked slice for birthdays."),
+        VocabItem("pizza", "🍕", "food", 0, "Round cheesy slice baked in an oven."),
+        VocabItem("carrot", "🥕", "food", 1, "Crunchy bright orange root rabbits love."),
+        VocabItem("cheese", "🧀", "food", 1, "Yellow dairy block made from milk."),
+        VocabItem("cherries", "🍒", "food", 1, "Pair of tiny bright red fruits on stems."),
+        VocabItem("pineapple", "🍍", "food", 1, "Spiky tropical fruit with sweet yellow insides."),
+        VocabItem("mango", "🥭", "food", 1, "Sweet tropical fruit with a big flat stone."),
+        VocabItem("tomato", "🍅", "food", 1, "Juicy round red garden food used in sauce."),
+        VocabItem("potato", "🥔", "food", 2, "Brown bumpy vegetable used to make chips."),
+        VocabItem("onion", "🧅", "food", 2, "Layered round bulb used for cooking."),
+        VocabItem("rice", "🍚", "food", 2, "Tiny white steamed grains in a bowl."),
+        VocabItem("soup", "🍲", "food", 2, "Warm liquid meal eaten with a spoon."),
+        VocabItem("sandwich", "🥪", "food", 2, "Filling tucked neatly between slices of toast.")
     )
 
     private val drinkPool = listOf(
-        VocabItem("milk", "🥛", "drink", 0),
-        VocabItem("juice", "🧃", "drink", 0),
-        VocabItem("water", "💧", "drink", 1)
+        VocabItem("milk", "🥛", "drink", 0, "White creamy drink from cows."),
+        VocabItem("juice", "🧃", "drink", 0, "Sweet fruit drink inside a box."),
+        VocabItem("water", "💧", "drink", 1, "Clear cool drop that quenches thirst.")
     )
 
     private val schoolPool = listOf(
-        VocabItem("book", "📖", "school", 0),
-        VocabItem("pencil", "✏️", "school", 0),
-        VocabItem("pen", "🖊️", "school", 0),
-        VocabItem("bag", "🎒", "school", 0),
-        VocabItem("scissors", "✂️", "school", 1),
-        VocabItem("ruler", "📏", "school", 1),
-        VocabItem("crayon", "🖍️", "school", 1),
-        VocabItem("notebook", "📓", "school", 2),
-        VocabItem("paintbrush", "🖌️", "school", 2),
-        VocabItem("paperclip", "📎", "school", 2)
+        VocabItem("book", "📖", "school", 0, "Open pages full of stories to read."),
+        VocabItem("pencil", "✏️", "school", 0, "Wooden writing tool with an eraser tip."),
+        VocabItem("pen", "🖊️", "school", 0, "Writes neatly using smooth ink."),
+        VocabItem("bag", "🎒", "school", 0, "Worn on your shoulders to carry supplies."),
+        VocabItem("scissors", "✂️", "school", 1, "Two blades used safely to cut paper."),
+        VocabItem("ruler", "📏", "school", 1, "Straight flat strip for measuring length."),
+        VocabItem("crayon", "🖍️", "school", 1, "Colorful wax stick for drawing pictures."),
+        VocabItem("notebook", "📓", "school", 2, "Spiral pad with blank lined sheets."),
+        VocabItem("paintbrush", "🖌️", "school", 2, "Soft bristles dipped into art colours."),
+        VocabItem("paperclip", "📎", "school", 2, "Bent metal loop holding sheets together.")
     )
 
     private val clothesPool = listOf(
-        VocabItem("hat", "🎩", "clothes", 0),
-        VocabItem("shirt", "👕", "clothes", 0),
-        VocabItem("shoe", "👟", "clothes", 0),
-        VocabItem("socks", "🧦", "clothes", 0),
-        VocabItem("dress", "👗", "clothes", 1),
-        VocabItem("coat", "🧥", "clothes", 1),
-        VocabItem("pants", "👖", "clothes", 1),
-        VocabItem("gloves", "🧤", "clothes", 2),
-        VocabItem("scarf", "🧣", "clothes", 2),
-        VocabItem("glasses", "🕶️", "clothes", 2)
+        VocabItem("hat", "🎩", "clothes", 0, "Worn right on top of your head."),
+        VocabItem("shirt", "👕", "clothes", 0, "Covers your chest and arms."),
+        VocabItem("shoe", "👟", "clothes", 0, "Worn on your foot with laces."),
+        VocabItem("socks", "🧦", "clothes", 0, "Soft cosy pair worn inside trainers."),
+        VocabItem("dress", "👗", "clothes", 1, "One-piece outfit with a skirt."),
+        VocabItem("coat", "🧥", "clothes", 1, "Warm outer layer for chilly days."),
+        VocabItem("pants", "👖", "clothes", 1, "Denim trousers covering both legs."),
+        VocabItem("gloves", "🧤", "clothes", 2, "Keep your fingers warm in snow."),
+        VocabItem("scarf", "🧣", "clothes", 2, "Wrapped around your neck in winter."),
+        VocabItem("glasses", "🕶️", "clothes", 2, "Frames resting on your nose to shield eyes.")
     )
 
     private val bodyPool = listOf(
-        VocabItem("eye", "👁️", "body", 0),
-        VocabItem("ear", "👂", "body", 0),
-        VocabItem("nose", "👃", "body", 0),
-        VocabItem("mouth", "👄", "body", 0),
-        VocabItem("hand", "✋", "body", 1),
-        VocabItem("foot", "🦶", "body", 1),
-        VocabItem("tooth", "🦷", "body", 1),
-        VocabItem("arm", "💪", "body", 2),
-        VocabItem("leg", "🦵", "body", 2)
+        VocabItem("eye", "👁️", "body", 0, "Helps you see colors and shapes."),
+        VocabItem("ear", "👂", "body", 0, "Listens to music and voices."),
+        VocabItem("nose", "👃", "body", 0, "Smells flowers and fresh cookies."),
+        VocabItem("mouth", "👄", "body", 0, "Used to speak, smile, and eat."),
+        VocabItem("hand", "✋", "body", 1, "Has five fingers for waving."),
+        VocabItem("foot", "🦶", "body", 1, "Stands on the ground with five toes."),
+        VocabItem("tooth", "🦷", "body", 1, "White shiny part inside your mouth for chewing."),
+        VocabItem("arm", "💪", "body", 2, "Connects your shoulder to your wrist."),
+        VocabItem("leg", "🦵", "body", 2, "Helps you walk, run, and jump.")
     )
 
     private val homePool = listOf(
-        VocabItem("bed", "🛏️", "home", 0),
-        VocabItem("chair", "🪑", "home", 0),
-        VocabItem("door", "🚪", "home", 0),
-        VocabItem("key", "🔑", "home", 0),
-        VocabItem("lamp", "💡", "home", 1),
-        VocabItem("clock", "🕰️", "home", 1),
-        VocabItem("sofa", "🛋️", "home", 1),
-        VocabItem("bath", "🛁", "home", 1),
-        VocabItem("window", "🪟", "home", 2),
-        VocabItem("plate", "🍽️", "home", 2),
-        VocabItem("spoon", "🥄", "home", 2),
-        VocabItem("house", "🏠", "home", 2)
+        VocabItem("bed", "🛏️", "home", 0, "Soft place with pillows for sleeping."),
+        VocabItem("chair", "🪑", "home", 0, "Four legs and a seat for sitting."),
+        VocabItem("door", "🚪", "home", 0, "Swings open so you can enter a room."),
+        VocabItem("key", "🔑", "home", 0, "Turns inside a lock to open up."),
+        VocabItem("lamp", "💡", "home", 1, "Shines bright light in a dark room."),
+        VocabItem("clock", "🕰️", "home", 1, "Shows the hours and minutes of the day."),
+        VocabItem("sofa", "🛋️", "home", 1, "Long comfy couch in the living room."),
+        VocabItem("bath", "🛁", "home", 1, "Deep tub filled with warm soapy water."),
+        VocabItem("window", "🪟", "home", 2, "Glass pane letting sunshine inside."),
+        VocabItem("plate", "🍽️", "home", 2, "Round dish holding your dinner."),
+        VocabItem("spoon", "🥄", "home", 2, "Scoops up warm cereal or soup."),
+        VocabItem("house", "🏠", "home", 2, "Building with a roof where families live.")
     )
 
     private val colorPool = listOf(
-        ColorSpec("red", 0xFFE53935, 0),
-        ColorSpec("blue", 0xFF1E88E5, 0),
-        ColorSpec("green", 0xFF43A047, 0),
-        ColorSpec("yellow", 0xFFFDD835, 0),
-        ColorSpec("orange", 0xFFFB8C00, 1),
-        ColorSpec("purple", 0xFF8E24AA, 1),
-        ColorSpec("pink", 0xFFEC407A, 1),
-        ColorSpec("brown", 0xFF795548, 1),
-        ColorSpec("black", 0xFF212121, 2),
-        ColorSpec("white", 0xFFFFFFFF, 2),
-        ColorSpec("grey", 0xFF9E9E9E, 2)
+        ColorSpec("red", 0xFFE53935, 0, "Like a ripe strawberry or fire engine."),
+        ColorSpec("blue", 0xFF1E88E5, 0, "Like deep ocean waves or clear daytime sky."),
+        ColorSpec("green", 0xFF43A047, 0, "Like fresh meadow grass and leaves."),
+        ColorSpec("yellow", 0xFFFDD835, 0, "Like sunny beams or ripe lemons."),
+        ColorSpec("orange", 0xFFFB8C00, 1, "Warm mix between sunny gold and strawberry."),
+        ColorSpec("purple", 0xFF8E24AA, 1, "Like plump grapes or plums."),
+        ColorSpec("pink", 0xFFEC407A, 1, "Soft rose shade like coral petals."),
+        ColorSpec("brown", 0xFF795548, 1, "Like rich chocolate or tree bark."),
+        ColorSpec("black", 0xFF212121, 2, "Dark like a midnight shadow."),
+        ColorSpec("white", 0xFFFFFFFF, 2, "Bright and clean like fresh snow."),
+        ColorSpec("grey", 0xFF9E9E9E, 2, "Soft cloudy shade between dark and light.")
     )
 
     private val actionPool = listOf(
-        VocabItem("run", "🏃", "action", 0),
-        VocabItem("swim", "🏊", "action", 0),
-        VocabItem("sleep", "😴", "action", 0),
-        VocabItem("read", "📖", "action", 0),
-        VocabItem("dance", "💃", "action", 1),
-        VocabItem("sing", "🎤", "action", 1),
-        VocabItem("jump", "🤸", "action", 1),
-        VocabItem("draw", "🎨", "action", 1),
-        VocabItem("write", "✍️", "action", 2),
-        VocabItem("walk", "🚶", "action", 2),
-        VocabItem("clap", "👏", "action", 2)
+        VocabItem("run", "🏃", "action", 0, "Move fast using quick legs."),
+        VocabItem("swim", "🏊", "action", 0, "Glide across the pool using arms and legs."),
+        VocabItem("sleep", "😴", "action", 0, "Close your eyes and dream quietly."),
+        VocabItem("read", "📖", "action", 0, "Look at pages to follow a story."),
+        VocabItem("dance", "💃", "action", 1, "Move happily to music beats."),
+        VocabItem("sing", "🎤", "action", 1, "Make musical tunes with your voice."),
+        VocabItem("jump", "🤸", "action", 1, "Leap up off the floor into the air."),
+        VocabItem("draw", "🎨", "action", 1, "Create pictures using art supplies."),
+        VocabItem("write", "✍️", "action", 2, "Form letters and words with a pen."),
+        VocabItem("walk", "🚶", "action", 2, "Stroll step by step at a calm pace."),
+        VocabItem("clap", "👏", "action", 2, "Tap both hands together to cheer.")
     )
 
     private val feelingPool = listOf(
-        VocabItem("happy", "😊", "feeling", 0),
-        VocabItem("sad", "😢", "feeling", 0),
-        VocabItem("angry", "😠", "feeling", 0),
-        VocabItem("sleepy", "😴", "feeling", 1),
-        VocabItem("scared", "😱", "feeling", 1),
-        VocabItem("excited", "🤩", "feeling", 1),
-        VocabItem("surprised", "😮", "feeling", 2),
-        VocabItem("sick", "🤒", "feeling", 2)
+        VocabItem("happy", "😊", "feeling", 0, "Big bright cheerful smile."),
+        VocabItem("sad", "😢", "feeling", 0, "Tears falling when upset."),
+        VocabItem("angry", "😠", "feeling", 0, "Frowning eyebrows when mad."),
+        VocabItem("sleepy", "😴", "feeling", 1, "Yawning and ready for bed."),
+        VocabItem("scared", "😱", "feeling", 1, "Wide eyes from a sudden fright."),
+        VocabItem("excited", "🤩", "feeling", 1, "Starry eyes bursting with joy."),
+        VocabItem("surprised", "😮", "feeling", 2, "Open mouth at an unexpected shock."),
+        VocabItem("sick", "🤒", "feeling", 2, "Unwell with a fever thermometer.")
     )
 
     private val weatherPool = listOf(
-        VocabItem("sunny", "☀️", "weather", 0),
-        VocabItem("rainy", "🌧️", "weather", 0),
-        VocabItem("cloudy", "☁️", "weather", 0),
-        VocabItem("snowy", "❄️", "weather", 1),
-        VocabItem("windy", "💨", "weather", 1),
-        VocabItem("stormy", "⛈️", "weather", 2),
-        VocabItem("rainbow", "🌈", "weather", 2)
+        VocabItem("sunny", "☀️", "weather", 0, "Warm bright golden rays shining down."),
+        VocabItem("rainy", "🌧️", "weather", 0, "Water drops falling from dark clouds."),
+        VocabItem("cloudy", "☁️", "weather", 0, "Fluffy grey puffs covering the sky."),
+        VocabItem("snowy", "❄️", "weather", 1, "Chilly white icy flakes drifting down."),
+        VocabItem("windy", "💨", "weather", 1, "Strong blowing gusts across the air."),
+        VocabItem("stormy", "⛈️", "weather", 2, "Lightning bolts flashing with heavy rain."),
+        VocabItem("rainbow", "🌈", "weather", 2, "Colorful arch shining after showers.")
     )
 
     private val animalPool = listOf(
-        VocabItem("cat", "🐱", "animal", 0),
-        VocabItem("dog", "🐶", "animal", 0),
-        VocabItem("fish", "🐟", "animal", 0),
-        VocabItem("duck", "🦆", "animal", 0),
-        VocabItem("frog", "🐸", "animal", 0),
-        VocabItem("crab", "🦀", "animal", 1),
-        VocabItem("turtle", "🐢", "animal", 1),
-        VocabItem("whale", "🐳", "animal", 1),
-        VocabItem("bee", "🐝", "animal", 1),
-        VocabItem("owl", "🦉", "animal", 2),
-        VocabItem("lion", "🦁", "animal", 2),
-        VocabItem("dolphin", "🐬", "animal", 2)
+        VocabItem("cat", "🐱", "animal", 0, "Furry whisker pet that meows."),
+        VocabItem("dog", "🐶", "animal", 0, "Friendly floppy-eared pet that barks."),
+        VocabItem("fish", "🐟", "animal", 0, "Swims through water with fins."),
+        VocabItem("duck", "🦆", "animal", 0, "Paddles on ponds and quacks."),
+        VocabItem("frog", "🐸", "animal", 0, "Green jumper living near lily pads."),
+        VocabItem("crab", "🦀", "animal", 1, "Walks sideways with two snappy claws."),
+        VocabItem("turtle", "🐢", "animal", 1, "Swims slowly with a patterned shell."),
+        VocabItem("whale", "🐳", "animal", 1, "Huge blue sea giant that spouts water."),
+        VocabItem("bee", "🐝", "animal", 1, "Striped flyer buzzing near flowers."),
+        VocabItem("owl", "🦉", "animal", 2, "Night bird with big round eyes."),
+        VocabItem("lion", "🦁", "animal", 2, "Big golden cat with a fluffy mane."),
+        VocabItem("dolphin", "🐬", "animal", 2, "Smart grey sea swimmer that leaps waves.")
     )
 
     private val numberWords = listOf(
@@ -296,12 +300,12 @@ object EnglishBeginnerQuestions {
     )
 
     private val irregularPlurals = listOf(
-        IrregularPluralSpec("child", "children", "🧒", listOf("childs", "childes", "child")),
-        IrregularPluralSpec("foot", "feet", "🦶", listOf("foots", "feets", "foot")),
-        IrregularPluralSpec("tooth", "teeth", "🦷", listOf("tooths", "teeths", "tooth")),
-        IrregularPluralSpec("mouse", "mice", "🐭", listOf("mouses", "mices", "mouse")),
-        IrregularPluralSpec("man", "men", "👨", listOf("mans", "mens", "man")),
-        IrregularPluralSpec("woman", "women", "👩", listOf("womans", "womens", "woman"))
+        IrregularPluralSpec("child", "children", "🧒", listOf("childs", "childes", "child"), "This special plural adds -ren at the end."),
+        IrregularPluralSpec("foot", "feet", "🦶", listOf("foots", "feets", "foot"), "Change the middle vowels instead of adding s."),
+        IrregularPluralSpec("tooth", "teeth", "🦷", listOf("tooths", "teeths", "tooth"), "Swap the middle vowels instead of adding s."),
+        IrregularPluralSpec("mouse", "mice", "🐭", listOf("mouses", "mices", "mouse"), "This tricky word changes inside without adding s."),
+        IrregularPluralSpec("man", "men", "👨", listOf("mans", "mens", "man"), "Swap the middle vowel instead of adding s."),
+        IrregularPluralSpec("woman", "women", "👩", listOf("womans", "womens", "woman"), "Change the middle vowel instead of adding s.")
     )
 
     private val anNouns = listOf(
@@ -317,18 +321,18 @@ object EnglishBeginnerQuestions {
     )
 
     private val oppositeSpecs = listOf(
-        OppositeSpec("big", "small", "🐘", listOf("loud", "green", "heavy"), 0),
-        OppositeSpec("hot", "cold", "🔥", listOf("sweet", "fast", "tall"), 0),
-        OppositeSpec("up", "down", "⬆️", listOf("near", "open", "wide"), 0),
-        OppositeSpec("happy", "sad", "😊", listOf("soft", "pink", "round"), 0),
-        OppositeSpec("open", "close", "🚪", listOf("bright", "clean", "kind"), 1),
-        OppositeSpec("fast", "slow", "🐆", listOf("high", "warm", "loud"), 1),
-        OppositeSpec("tall", "short", "🦒", listOf("wide", "soft", "full"), 1),
-        OppositeSpec("day", "night", "☀️", listOf("noon", "wind", "warm"), 1),
-        OppositeSpec("wet", "dry", "💧", listOf("cold", "fast", "soft"), 2),
-        OppositeSpec("clean", "dirty", "🧼", listOf("shiny", "neat", "bright"), 2),
-        OppositeSpec("full", "empty", "🥛", listOf("heavy", "round", "sweet"), 2),
-        OppositeSpec("light", "dark", "💡", listOf("clear", "sunny", "loud"), 2)
+        OppositeSpec("big", "small", "🐘", listOf("loud", "green", "heavy"), 0, "Think of a tiny size like an ant."),
+        OppositeSpec("hot", "cold", "🔥", listOf("sweet", "fast", "tall"), 0, "Think of ice and chilly snow."),
+        OppositeSpec("up", "down", "⬆️", listOf("near", "open", "wide"), 0, "Point toward the floor."),
+        OppositeSpec("happy", "sad", "😊", listOf("soft", "pink", "round"), 0, "How you feel when crying."),
+        OppositeSpec("open", "close", "🚪", listOf("bright", "clean", "kind"), 1, "Shut the door tight."),
+        OppositeSpec("fast", "slow", "🐆", listOf("high", "warm", "loud"), 1, "Like a creeping snail."),
+        OppositeSpec("tall", "short", "🦒", listOf("wide", "soft", "full"), 1, "Closer to the ground."),
+        OppositeSpec("day", "night", "☀️", listOf("noon", "wind", "warm"), 1, "When stars and moon come out."),
+        OppositeSpec("wet", "dry", "💧", listOf("cold", "fast", "soft"), 2, "With zero water drops left."),
+        OppositeSpec("clean", "dirty", "🧼", listOf("shiny", "neat", "bright"), 2, "Covered in mud or dust."),
+        OppositeSpec("full", "empty", "🥛", listOf("heavy", "round", "sweet"), 2, "Nothing left inside the cup."),
+        OppositeSpec("light", "dark", "💡", listOf("clear", "sunny", "loud"), 2, "With every lamp switched off.")
     )
 
     private val rhymeSpecs = listOf(
@@ -426,7 +430,8 @@ object EnglishBeginnerQuestions {
                 options = listOf(firstChar) + wrongLetters,
                 correctIndex = 0,
                 questionType = QuestionType.PICTURE_SINGLE,
-                visual = QuestionVisual.SingleEmoji(item.emoji)
+                visual = QuestionVisual.SingleEmoji(item.emoji),
+                clue = "Say '${item.word}' out loud and check its very beginning letter."
             )
         }
 
@@ -442,7 +447,8 @@ object EnglishBeginnerQuestions {
                 prompt = "Small letter for $upper?",
                 options = listOf(lower) + wrongLower,
                 correctIndex = 0,
-                questionType = QuestionType.TEXT_ONLY
+                questionType = QuestionType.TEXT_ONLY,
+                clue = "Match the lowercase shape for capital $upper."
             )
 
             val upperStr = upper.toString()
@@ -455,7 +461,8 @@ object EnglishBeginnerQuestions {
                 prompt = "Capital letter for $lower?",
                 options = listOf(upperStr) + wrongUpper,
                 correctIndex = 0,
-                questionType = QuestionType.TEXT_ONLY
+                questionType = QuestionType.TEXT_ONLY,
+                clue = "Match the uppercase shape for lowercase $lower."
             )
         }
 
@@ -471,7 +478,8 @@ object EnglishBeginnerQuestions {
                 options = listOf(spec.missing) + wrongLetters,
                 correctIndex = 0,
                 questionType = QuestionType.PICTURE_SINGLE,
-                visual = QuestionVisual.SingleEmoji(spec.emoji)
+                visual = QuestionVisual.SingleEmoji(spec.emoji),
+                clue = "Look at this picture and sound out the blank spot."
             )
         }
 
@@ -487,7 +495,8 @@ object EnglishBeginnerQuestions {
                 prompt = "Next letter after $ch?",
                 options = listOf(next) + wrongNext,
                 correctIndex = 0,
-                questionType = QuestionType.TEXT_ONLY
+                questionType = QuestionType.TEXT_ONLY,
+                clue = "Sing the alphabet song starting from $ch to hear what follows."
             )
         }
 
@@ -498,7 +507,8 @@ object EnglishBeginnerQuestions {
                 prompt = "Which is a vowel?",
                 options = listOf(v.uppercaseChar().toString()) + wrongConsonants,
                 correctIndex = 0,
-                questionType = QuestionType.TEXT_ONLY
+                questionType = QuestionType.TEXT_ONLY,
+                clue = "Vowels are open mouth sounds, not blocked by tongue or lips."
             )
         }
         repeat(8) {
@@ -508,7 +518,8 @@ object EnglishBeginnerQuestions {
                 prompt = "Which is a consonant?",
                 options = listOf(c.uppercaseChar().toString()) + wrongVowels,
                 correctIndex = 0,
-                questionType = QuestionType.TEXT_ONLY
+                questionType = QuestionType.TEXT_ONLY,
+                clue = "Pick the letter that is NOT one of the five open vowel sounds."
             )
         }
 
@@ -522,7 +533,8 @@ object EnglishBeginnerQuestions {
                 options = listOf(spec.digraph) + wrongSoundChoices,
                 correctIndex = 0,
                 questionType = QuestionType.PICTURE_SINGLE,
-                visual = QuestionVisual.SingleEmoji(spec.emoji)
+                visual = QuestionVisual.SingleEmoji(spec.emoji),
+                clue = "Say the picture word slowly and listen to its opening blend."
             )
 
             val otherDigraphWords = digraphSpecs
@@ -533,7 +545,8 @@ object EnglishBeginnerQuestions {
                 prompt = "Starts with '${spec.digraph}' sound?",
                 options = listOf(spec.word) + wrongWords,
                 correctIndex = 0,
-                questionType = QuestionType.TEXT_ONLY
+                questionType = QuestionType.TEXT_ONLY,
+                clue = "Say each choice out loud and listen for the '${spec.digraph}' opening."
             )
         }
 
@@ -564,7 +577,8 @@ object EnglishBeginnerQuestions {
                 options = listOf(item.word) + wrongs,
                 correctIndex = 0,
                 questionType = QuestionType.PICTURE_SINGLE,
-                visual = QuestionVisual.SingleEmoji(item.emoji)
+                visual = QuestionVisual.SingleEmoji(item.emoji),
+                clue = item.clue
             )
 
             // Word -> picture (emoji bubbles)
@@ -573,7 +587,8 @@ object EnglishBeginnerQuestions {
                 prompt = "Which picture is ${item.word}?",
                 options = listOf(item.emoji) + wrongEmojis,
                 correctIndex = 0,
-                questionType = QuestionType.TEXT_ONLY
+                questionType = QuestionType.TEXT_ONLY,
+                clue = item.clue
             )
         }
 
@@ -584,7 +599,8 @@ object EnglishBeginnerQuestions {
                 options = listOf(item.word) + wrongs,
                 correctIndex = 0,
                 questionType = QuestionType.PICTURE_SINGLE,
-                visual = QuestionVisual.SingleEmoji(item.emoji)
+                visual = QuestionVisual.SingleEmoji(item.emoji),
+                clue = item.clue
             )
 
             val wrongEmojis = clothesPool.filter { it.word != item.word }.shuffled(random).take(3).map { it.emoji }
@@ -592,27 +608,29 @@ object EnglishBeginnerQuestions {
                 prompt = "Which picture is ${item.word}?",
                 options = listOf(item.emoji) + wrongEmojis,
                 correctIndex = 0,
-                questionType = QuestionType.TEXT_ONLY
+                questionType = QuestionType.TEXT_ONLY,
+                clue = item.clue
             )
         }
 
         // 2. What we use to cut / draw / write / measure / carry books (Tier 1)
         val toolUses = listOf(
-            Triple("What cuts paper?", "scissors", listOf("ruler", "crayon", "bag")),
-            Triple("What measures length?", "ruler", listOf("scissors", "crayon", "bag")),
-            Triple("What writes on paper?", "pencil", listOf("scissors", "ruler", "bag")),
-            Triple("What colours pictures?", "crayon", listOf("scissors", "ruler", "paperclip")),
-            Triple("What carries school books?", "bag", listOf("scissors", "ruler", "crayon")),
-            Triple("What do we read?", "book", listOf("scissors", "ruler", "paperclip")),
-            Triple("What paints a picture?", "paintbrush", listOf("scissors", "ruler", "paperclip")),
-            Triple("What holds papers together?", "paperclip", listOf("scissors", "crayon", "bag"))
+            listOf("What cuts paper?", "scissors", "Two blades that snip cleanly.", "ruler", "crayon", "bag"),
+            listOf("What measures length?", "ruler", "Marked with numbers and lines.", "scissors", "crayon", "bag"),
+            listOf("What writes on paper?", "pencil", "Wooden stick with a graphite point.", "scissors", "ruler", "bag"),
+            listOf("What colours pictures?", "crayon", "Bright wax stick in an art box.", "scissors", "ruler", "paperclip"),
+            listOf("What carries school books?", "bag", "Worn on your back to school.", "scissors", "ruler", "crayon"),
+            listOf("What do we read?", "book", "Has printed pages and a cover.", "scissors", "ruler", "paperclip"),
+            listOf("What paints a picture?", "paintbrush", "Dip its soft tip into wet colour.", "scissors", "ruler", "paperclip"),
+            listOf("What holds papers together?", "paperclip", "Small bent wire loop.", "scissors", "crayon", "bag")
         )
-        for ((prompt, answer, wrongs) in toolUses) {
+        for (spec in toolUses) {
             out += 1 to Question(
-                prompt = prompt,
-                options = listOf(answer) + wrongs,
+                prompt = spec[0],
+                options = listOf(spec[1], spec[3], spec[4], spec[5]),
                 correctIndex = 0,
-                questionType = QuestionType.TEXT_ONLY
+                questionType = QuestionType.TEXT_ONLY,
+                clue = spec[2]
             )
         }
 
@@ -624,7 +642,8 @@ object EnglishBeginnerQuestions {
                 options = listOf(color.name) + wrongs,
                 correctIndex = 0,
                 questionType = QuestionType.COLOR_CIRCLE,
-                visual = QuestionVisual.ColorCircle(color.name, color.hex)
+                visual = QuestionVisual.ColorCircle(color.name, color.hex),
+                clue = color.clue
             )
         }
 
@@ -647,7 +666,8 @@ object EnglishBeginnerQuestions {
                 options = listOf(count.toString()) + wrongCounts,
                 correctIndex = 0,
                 questionType = QuestionType.COUNTING_GRID,
-                visual = QuestionVisual.CountingGrid(emoji, count)
+                visual = QuestionVisual.CountingGrid(emoji, count),
+                clue = "Tap and count each picture from top left to bottom right."
             )
         }
 
@@ -667,7 +687,8 @@ object EnglishBeginnerQuestions {
                 prompt = "Which number is $word?",
                 options = listOf(num.toString()) + wrongDigits,
                 correctIndex = 0,
-                questionType = QuestionType.TEXT_ONLY
+                questionType = QuestionType.TEXT_ONLY,
+                clue = "Count slowly from start up to $word to match the digits."
             )
         }
 
@@ -688,7 +709,8 @@ object EnglishBeginnerQuestions {
                 options = listOf(item.word) + wrongs,
                 correctIndex = 0,
                 questionType = QuestionType.PICTURE_SINGLE,
-                visual = QuestionVisual.SingleEmoji(item.emoji)
+                visual = QuestionVisual.SingleEmoji(item.emoji),
+                clue = item.clue
             )
         }
 
@@ -699,7 +721,8 @@ object EnglishBeginnerQuestions {
                 options = listOf(item.word) + wrongs,
                 correctIndex = 0,
                 questionType = QuestionType.PICTURE_SINGLE,
-                visual = QuestionVisual.SingleEmoji(item.emoji)
+                visual = QuestionVisual.SingleEmoji(item.emoji),
+                clue = item.clue
             )
         }
 
@@ -711,7 +734,8 @@ object EnglishBeginnerQuestions {
                 options = listOf(item.word) + wrongs,
                 correctIndex = 0,
                 questionType = QuestionType.PICTURE_SINGLE,
-                visual = QuestionVisual.SingleEmoji(item.emoji)
+                visual = QuestionVisual.SingleEmoji(item.emoji),
+                clue = item.clue
             )
         }
 
@@ -724,7 +748,8 @@ object EnglishBeginnerQuestions {
                 prompt = "Which do we eat?",
                 options = listOf(food.word) + wrongs,
                 correctIndex = 0,
-                questionType = QuestionType.TEXT_ONLY
+                questionType = QuestionType.TEXT_ONLY,
+                clue = "Pick something tasty that goes on your plate."
             )
         }
 
@@ -735,62 +760,65 @@ object EnglishBeginnerQuestions {
                 prompt = "Which do we drink?",
                 options = listOf(drink.word) + wrongs,
                 correctIndex = 0,
-                questionType = QuestionType.TEXT_ONLY
+                questionType = QuestionType.TEXT_ONLY,
+                clue = "Pick the liquid you pour into a cup."
             )
         }
 
         // 3. Rooms in the home: Where do we sleep / cook / wash? (Tier 1)
         val rooms = listOf("bedroom", "kitchen", "bathroom", "living room")
         val roomQuestions = listOf(
-            "Where do we sleep?" to "bedroom",
-            "Where is our bed?" to "bedroom",
-            "Where do we cook?" to "kitchen",
-            "Where do we bake cake?" to "kitchen",
-            "Where is the bath?" to "bathroom",
-            "Where do we brush teeth?" to "bathroom",
-            "Where is the sofa?" to "living room",
-            "Where do we watch TV?" to "living room"
+            Triple("Where do we sleep?", "bedroom", "Room named after where you rest at night."),
+            Triple("Where is our bed?", "bedroom", "Room where you go to sleep."),
+            Triple("Where do we cook?", "kitchen", "Room with a stove, sink, and pots."),
+            Triple("Where do we bake cake?", "kitchen", "Room with an oven and fridge."),
+            Triple("Where is the bath?", "bathroom", "Room with a tub and toothbrush."),
+            Triple("Where do we brush teeth?", "bathroom", "Room where you wash your face and hands."),
+            Triple("Where is the sofa?", "living room", "Cozy family space with soft seats."),
+            Triple("Where do we watch TV?", "living room", "Main sitting space for family time.")
         )
-        for ((prompt, answer) in roomQuestions) {
+        for ((prompt, answer, clue) in roomQuestions) {
             val wrongs = rooms.filter { it != answer }
             out += 1 to Question(
                 prompt = prompt,
                 options = listOf(answer) + wrongs,
                 correctIndex = 0,
-                questionType = QuestionType.TEXT_ONLY
+                questionType = QuestionType.TEXT_ONLY,
+                clue = clue
             )
         }
 
         // 4. Body senses / functions (Tier 2)
         val bodyQuestions = listOf(
-            Triple("Body part we hear with?", "ear", listOf("eye", "nose", "foot")),
-            Triple("Body part we see with?", "eye", listOf("ear", "nose", "hand")),
-            Triple("Body part we smell with?", "nose", listOf("eye", "ear", "foot")),
-            Triple("Body part we taste with?", "mouth", listOf("ear", "nose", "hand")),
-            Triple("Body part we walk with?", "foot", listOf("ear", "eye", "hand")),
-            Triple("Body part we wave with?", "hand", listOf("ear", "nose", "foot")),
-            Triple("We chew food with?", "tooth", listOf("ear", "eye", "nose"))
+            listOf("Body part we hear with?", "ear", "Sits on the side of your head for sounds.", "eye", "nose", "foot"),
+            listOf("Body part we see with?", "eye", "You blink this when looking around.", "ear", "nose", "hand"),
+            listOf("Body part we smell with?", "nose", "Sniffs flowers in the middle of your face.", "eye", "ear", "foot"),
+            listOf("Body part we taste with?", "mouth", "Holds your tongue and lips.", "ear", "nose", "hand"),
+            listOf("Body part we walk with?", "foot", "Fits inside your shoe or sock.", "ear", "eye", "hand"),
+            listOf("Body part we wave with?", "hand", "Has five fingers at the end of your arm.", "ear", "nose", "foot"),
+            listOf("We chew food with?", "tooth", "Hard white piece inside your mouth.", "ear", "eye", "nose")
         )
-        for ((prompt, answer, wrongs) in bodyQuestions) {
+        for (spec in bodyQuestions) {
             out += 2 to Question(
-                prompt = prompt,
-                options = listOf(answer) + wrongs,
+                prompt = spec[0],
+                options = listOf(spec[1], spec[3], spec[4], spec[5]),
                 correctIndex = 0,
-                questionType = QuestionType.TEXT_ONLY
+                questionType = QuestionType.TEXT_ONLY,
+                clue = spec[2]
             )
         }
 
         // 5. Odd one out across distinct categories (Tier 2)
         val categoryGroups = listOf(
-            listOf("apple", "banana", "mango", "pear", "grapes", "orange"),
-            listOf("chair", "bed", "sofa", "table", "lamp", "door"),
-            listOf("hat", "shirt", "coat", "socks", "shoe", "dress"),
-            listOf("book", "pencil", "ruler", "crayon", "bag", "scissors"),
-            listOf("eye", "ear", "nose", "mouth", "hand", "foot")
+            "tasty fruit" to listOf("apple", "banana", "mango", "pear", "grapes", "orange"),
+            "home furniture" to listOf("chair", "bed", "sofa", "table", "lamp", "door"),
+            "clothes" to listOf("hat", "shirt", "coat", "socks", "shoe", "dress"),
+            "school items" to listOf("book", "pencil", "ruler", "crayon", "bag", "scissors"),
+            "body parts" to listOf("eye", "ear", "nose", "mouth", "hand", "foot")
         )
         for (i in categoryGroups.indices) {
-            val major = categoryGroups[i]
-            val minor = categoryGroups[(i + 1) % categoryGroups.size]
+            val (groupName, major) = categoryGroups[i]
+            val minor = categoryGroups[(i + 1) % categoryGroups.size].second
             repeat(3) {
                 val sameThree = major.shuffled(random).take(3)
                 val odd = minor.random(random)
@@ -798,7 +826,8 @@ object EnglishBeginnerQuestions {
                     prompt = "Which is the odd one?",
                     options = listOf(odd) + sameThree,
                     correctIndex = 0,
-                    questionType = QuestionType.TEXT_ONLY
+                    questionType = QuestionType.TEXT_ONLY,
+                    clue = "Three choices are $groupName; pick the one that isn't."
                 )
             }
         }
@@ -824,7 +853,8 @@ object EnglishBeginnerQuestions {
                 },
                 correctIndex = 0,
                 questionType = QuestionType.PICTURE_SINGLE,
-                visual = QuestionVisual.SingleEmoji(emoji)
+                visual = QuestionVisual.SingleEmoji(emoji),
+                clue = "Add one letter at the end of $singular for more than one."
             )
         }
 
@@ -835,14 +865,16 @@ object EnglishBeginnerQuestions {
                 options = listOf("an $word", "a $word", "an ${word}s", "a ${word}s"),
                 correctIndex = 0,
                 questionType = QuestionType.PICTURE_SINGLE,
-                visual = QuestionVisual.SingleEmoji(emoji)
+                visual = QuestionVisual.SingleEmoji(emoji),
+                clue = "Listen to the first sound: vowel (a, e, i, o, u) or consonant?"
             )
             val wrongsConsonant = aNouns.shuffled(random).take(3).map { it.first }
             out += 1 to Question(
                 prompt = "Which needs 'an'?",
                 options = listOf(word) + wrongsConsonant,
                 correctIndex = 0,
-                questionType = QuestionType.TEXT_ONLY
+                questionType = QuestionType.TEXT_ONLY,
+                clue = "Pick the word starting with an open vowel sound."
             )
         }
         for ((word, emoji) in aNouns) {
@@ -851,14 +883,16 @@ object EnglishBeginnerQuestions {
                 options = listOf("a $word", "an $word", "a ${word}s", "an ${word}s"),
                 correctIndex = 0,
                 questionType = QuestionType.PICTURE_SINGLE,
-                visual = QuestionVisual.SingleEmoji(emoji)
+                visual = QuestionVisual.SingleEmoji(emoji),
+                clue = "Listen to the first sound: vowel (a, e, i, o, u) or consonant?"
             )
             val wrongsVowel = anNouns.shuffled(random).take(3).map { it.first }
             out += 1 to Question(
                 prompt = "Which needs 'a'?",
                 options = listOf(word) + wrongsVowel,
                 correctIndex = 0,
-                questionType = QuestionType.TEXT_ONLY
+                questionType = QuestionType.TEXT_ONLY,
+                clue = "Pick the word starting with a consonant sound."
             )
         }
 
@@ -875,7 +909,8 @@ object EnglishBeginnerQuestions {
                     options = listOf("are", "is", "am", "be"),
                     correctIndex = 0,
                     questionType = QuestionType.PICTURE_SINGLE,
-                    visual = QuestionVisual.SingleEmoji(emoji)
+                    visual = QuestionVisual.SingleEmoji(emoji),
+                    clue = "More than one item uses the plural helper verb."
                 )
             }
         }
@@ -889,7 +924,8 @@ object EnglishBeginnerQuestions {
                 options = listOf("is", "are", "am", "be"),
                 correctIndex = 0,
                 questionType = QuestionType.PICTURE_SINGLE,
-                visual = QuestionVisual.SingleEmoji(emoji)
+                visual = QuestionVisual.SingleEmoji(emoji),
+                clue = "Just one single item uses the singular helper verb."
             )
         }
 
@@ -910,7 +946,8 @@ object EnglishBeginnerQuestions {
                 options = listOf("$countWord $plur", "$countWord $sing", "one $plur", "a $plur"),
                 correctIndex = 0,
                 questionType = QuestionType.COUNTING_GRID,
-                visual = QuestionVisual.CountingGrid(emoji, count)
+                visual = QuestionVisual.CountingGrid(emoji, count),
+                clue = "Count the pictures, then use the plural form of $sing."
             )
         }
 
@@ -921,7 +958,8 @@ object EnglishBeginnerQuestions {
                 options = listOf(spec.plural) + spec.wrongs,
                 correctIndex = 0,
                 questionType = QuestionType.PICTURE_SINGLE,
-                visual = QuestionVisual.SingleEmoji(spec.emoji)
+                visual = QuestionVisual.SingleEmoji(spec.emoji),
+                clue = spec.clue
             )
         }
 
@@ -948,7 +986,8 @@ object EnglishBeginnerQuestions {
                 options = listOf(item.word) + wrongs,
                 correctIndex = 0,
                 questionType = QuestionType.PICTURE_SINGLE,
-                visual = QuestionVisual.SingleEmoji(item.emoji)
+                visual = QuestionVisual.SingleEmoji(item.emoji),
+                clue = item.clue
             )
         }
 
@@ -960,7 +999,8 @@ object EnglishBeginnerQuestions {
                 options = listOf(item.word) + wrongs,
                 correctIndex = 0,
                 questionType = QuestionType.PICTURE_SINGLE,
-                visual = QuestionVisual.SingleEmoji(item.emoji)
+                visual = QuestionVisual.SingleEmoji(item.emoji),
+                clue = item.clue
             )
         }
 
@@ -971,27 +1011,29 @@ object EnglishBeginnerQuestions {
                 options = listOf(spec.opposite) + spec.wrongs,
                 correctIndex = 0,
                 questionType = QuestionType.PICTURE_SINGLE,
-                visual = QuestionVisual.SingleEmoji(spec.emoji)
+                visual = QuestionVisual.SingleEmoji(spec.emoji),
+                clue = spec.clue
             )
         }
 
         // 4. "I can ___" / "I can't ___" sensible choices (Tier 1)
         val canPrompts = listOf(
-            Triple("I can ___.", "swim in water", listOf("fly like birds", "live on Mars", "lift a bus")),
-            Triple("I can ___.", "run and play", listOf("fly in clouds", "eat big rocks", "breathe lava")),
-            Triple("I can't ___.", "fly in the sky", listOf("clap my hands", "walk to school", "smile happily")),
-            Triple("I can't ___.", "lift a car", listOf("read a book", "sing a song", "jump up high")),
-            Triple("A fish can ___.", "swim", listOf("fly", "read", "drive")),
-            Triple("A bird can ___.", "fly", listOf("drive", "cook", "read")),
-            Triple("A frog can't ___.", "fly", listOf("jump", "swim", "hop")),
-            Triple("A turtle can't ___.", "fly", listOf("swim", "walk", "hide"))
+            listOf("I can ___.", "swim in water", "Think of something kids really do in a pool.", "fly like birds", "live on Mars", "lift a bus"),
+            listOf("I can ___.", "run and play", "Pick a real everyday playground activity.", "fly in clouds", "eat big rocks", "breathe lava"),
+            listOf("I can't ___.", "fly in the sky", "Pick something people cannot do without wings.", "clap my hands", "walk to school", "smile happily"),
+            listOf("I can't ___.", "lift a car", "Pick something way too heavy for hands.", "read a book", "sing a song", "jump up high"),
+            listOf("A fish can ___.", "swim", "How creatures with fins move underwater.", "fly", "read", "drive"),
+            listOf("A bird can ___.", "fly", "How winged animals soar through air.", "drive", "cook", "read"),
+            listOf("A frog can't ___.", "fly", "Frogs hop and paddle, without wings.", "jump", "swim", "hop"),
+            listOf("A turtle can't ___.", "fly", "Turtles have heavy shells and zero wings.", "swim", "walk", "hide")
         )
-        for ((prompt, answer, wrongs) in canPrompts) {
+        for (spec in canPrompts) {
             out += 1 to Question(
-                prompt = prompt,
-                options = listOf(answer) + wrongs,
+                prompt = spec[0],
+                options = listOf(spec[1], spec[3], spec[4], spec[5]),
                 correctIndex = 0,
-                questionType = QuestionType.TEXT_ONLY
+                questionType = QuestionType.TEXT_ONLY,
+                clue = spec[2]
             )
         }
 
@@ -1022,7 +1064,8 @@ object EnglishBeginnerQuestions {
                 options = listOf(verbS, verbBase, ingForm, "is $verbBase"),
                 correctIndex = 0,
                 questionType = QuestionType.PICTURE_SINGLE,
-                visual = QuestionVisual.SingleEmoji(emoji)
+                visual = QuestionVisual.SingleEmoji(emoji),
+                clue = "With '$pronoun', add -s to the everyday action word."
             )
         }
 
@@ -1050,6 +1093,12 @@ object EnglishBeginnerQuestions {
             for (rel in relations) {
                 val tier = if (rel == "on" || rel == "under") 0 else 1
                 val wrongs = relations.filter { it != rel }
+                val placeClue = when (rel) {
+                    "on" -> "Check if the $subjName rests right at the top surface."
+                    "under" -> "Check if the $subjName is tucked below the object."
+                    "near" -> "Check if the $subjName sits closely beside it."
+                    else -> "Check if the $subjName floats higher up in space."
+                }
                 out += tier to Question(
                     prompt = "Where is the $subjName?",
                     options = listOf(rel) + wrongs,
@@ -1059,7 +1108,8 @@ object EnglishBeginnerQuestions {
                         subjectEmoji = subjEmoji,
                         anchorEmoji = anchorEmoji,
                         relation = rel
-                    )
+                    ),
+                    clue = placeClue
                 )
             }
         }
@@ -1076,7 +1126,8 @@ object EnglishBeginnerQuestions {
                 options = listOf(targetEmoji) + wrongEmojis,
                 correctIndex = 0,
                 questionType = QuestionType.ORDINAL_ROW,
-                visual = QuestionVisual.OrdinalRow(shuffledRow)
+                visual = QuestionVisual.OrdinalRow(shuffledRow),
+                clue = "Count carefully from the left starting with first."
             )
         }
 
@@ -1088,7 +1139,8 @@ object EnglishBeginnerQuestions {
                 options = listOf(item.word) + wrongs,
                 correctIndex = 0,
                 questionType = QuestionType.PICTURE_SINGLE,
-                visual = QuestionVisual.SingleEmoji(item.emoji)
+                visual = QuestionVisual.SingleEmoji(item.emoji),
+                clue = item.clue
             )
         }
 
@@ -1105,7 +1157,8 @@ object EnglishBeginnerQuestions {
                 options = listOf(spec.rhyme) + wrongCandidates,
                 correctIndex = 0,
                 questionType = QuestionType.PICTURE_SINGLE,
-                visual = QuestionVisual.SingleEmoji(spec.emoji)
+                visual = QuestionVisual.SingleEmoji(spec.emoji),
+                clue = "Say '${spec.word}' out loud and match the ending sound."
             )
         }
 
@@ -1117,7 +1170,8 @@ object EnglishBeginnerQuestions {
                 options = listOf(spec.full) + wrongs,
                 correctIndex = 0,
                 questionType = QuestionType.PICTURE_SINGLE,
-                visual = QuestionVisual.SingleEmoji(spec.emoji)
+                visual = QuestionVisual.SingleEmoji(spec.emoji),
+                clue = "Join both small words together to form one compound word."
             )
 
             val wrongParts = compoundSpecs.filter { it.second != spec.second }.shuffled(random).take(3).map { it.second }
@@ -1126,7 +1180,8 @@ object EnglishBeginnerQuestions {
                 options = listOf(spec.second) + wrongParts,
                 correctIndex = 0,
                 questionType = QuestionType.PICTURE_SINGLE,
-                visual = QuestionVisual.SingleEmoji(spec.emoji)
+                visual = QuestionVisual.SingleEmoji(spec.emoji),
+                clue = "Remove '${spec.first}' from '${spec.full}' to find the rest."
             )
         }
 

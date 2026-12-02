@@ -3,6 +3,7 @@ package com.example.data.generator
 import com.example.data.model.Difficulty
 import com.example.data.model.EnglishLevel
 import com.example.data.model.Question
+import com.example.data.model.QuestionType
 import kotlin.random.Random
 
 object EnglishQuestionBank {
@@ -11,6 +12,7 @@ object EnglishQuestionBank {
     private var lastSignature: String? = null
     private val usedIndices = mutableMapOf<Difficulty, MutableSet<Int>>()
     private val roundUsedSignatures = mutableSetOf<String>()
+    private val roundTypeHistory = mutableListOf<QuestionType>()
     private val recentHistory = ArrayDeque<String>(RECENT_HISTORY_LIMIT + 1)
 
     fun generateQuestion(
@@ -22,12 +24,7 @@ object EnglishQuestionBank {
         return when (level) {
             EnglishLevel.BEGINNER -> generateBeginnerQuestion(roundInLevel, questionIndexInRound, random)
             EnglishLevel.MEDIUM -> generateMediumQuestion(roundInLevel, questionIndexInRound, random)
-            EnglishLevel.HARD -> generateSlicedPoolQuestion(
-                pool = EnglishHardQuestions.list,
-                roundInLevel = roundInLevel,
-                totalRounds = EnglishLevel.HARD.totalRounds,
-                random = random
-            )
+            EnglishLevel.HARD -> generateHardQuestion(roundInLevel, questionIndexInRound, random)
         }
     }
 
@@ -49,6 +46,61 @@ object EnglishQuestionBank {
         val tier = EnglishMediumProgressionQuestions.tierForQuestionIndex(questionIndexInRound)
         val allCandidates = EnglishMediumProgressionQuestions.candidatesFor(roundInLevel)
         return pickTieredQuestion(allCandidates, tier, random)
+    }
+
+    private fun generateHardQuestion(
+        roundInLevel: Int,
+        questionIndexInRound: Int,
+        random: Random
+    ): Question {
+        val tier = EnglishHardProgressionQuestions.tierForQuestionIndex(questionIndexInRound)
+        val allCandidates = EnglishHardProgressionQuestions.candidatesFor(roundInLevel)
+        return pickHardTieredQuestion(allCandidates, tier, random)
+    }
+
+    private fun pickHardTieredQuestion(
+        allCandidates: List<Pair<Int, Question>>,
+        tier: Int,
+        random: Random
+    ): Question {
+        val tierCandidates = allCandidates.filter { it.first == tier }.map { it.second }
+            .ifEmpty { allCandidates.map { it.second } }
+
+        val freshTier = tierCandidates.filter { q ->
+            val sig = signatureOf(q)
+            sig !in roundUsedSignatures && sig !in recentHistory
+        }
+        val basePool = when {
+            freshTier.isNotEmpty() -> freshTier
+            else -> {
+                val notInRoundTier = tierCandidates.filter { signatureOf(it) !in roundUsedSignatures }
+                if (notInRoundTier.isNotEmpty()) notInRoundTier else tierCandidates
+            }
+        }
+
+        val noThreeInRow = basePool.filterNot { wouldCreateThreeInARow(it.questionType) }
+            .ifEmpty { basePool }
+
+        val distinctTypesUsed = roundTypeHistory.toSet()
+        val remainingSlots = (8 - roundTypeHistory.size).coerceAtLeast(1)
+        val neededNewTypes = (5 - distinctTypesUsed.size).coerceAtLeast(0)
+        val finalPool = if (neededNewTypes > 0 && neededNewTypes >= remainingSlots) {
+            val unseenTypePool = noThreeInRow.filter { it.questionType !in distinctTypesUsed }
+            if (unseenTypePool.isNotEmpty()) unseenTypePool else noThreeInRow
+        } else {
+            noThreeInRow
+        }
+
+        val chosen = finalPool[random.nextInt(finalPool.size)]
+        recordSignature(signatureOf(chosen), chosen.questionType)
+        return shuffleOptions(chosen, random)
+    }
+
+    private fun wouldCreateThreeInARow(type: QuestionType): Boolean {
+        val size = roundTypeHistory.size
+        return size >= 2 &&
+            roundTypeHistory[size - 1] == type &&
+            roundTypeHistory[size - 2] == type
     }
 
     private fun pickTieredQuestion(
@@ -81,47 +133,10 @@ object EnglishQuestionBank {
             }
         }
 
-        recordSignature(signatureOf(chosen))
+        recordSignature(signatureOf(chosen), chosen.questionType)
         return shuffleOptions(chosen, random)
     }
 
-    private fun generateSlicedPoolQuestion(
-        pool: List<Question>,
-        roundInLevel: Int,
-        totalRounds: Int,
-        random: Random
-    ): Question {
-        val safeRound = roundInLevel.coerceIn(1, totalRounds)
-        val sliceSize = (pool.size / totalRounds).coerceAtLeast(8)
-        val start = ((safeRound - 1) * sliceSize).coerceAtMost((pool.size - 8).coerceAtLeast(0))
-        val end = if (safeRound == totalRounds) pool.size else (start + sliceSize).coerceAtMost(pool.size)
-        val slice = pool.subList(start, end)
-
-        val fresh = slice.filter { q ->
-            val sig = signatureOf(q)
-            sig !in roundUsedSignatures && sig !in recentHistory
-        }
-        val chosen = when {
-            fresh.isNotEmpty() -> fresh[random.nextInt(fresh.size)]
-            else -> {
-                val notInRound = slice.filter {
-                    val sig = signatureOf(it)
-                    sig !in roundUsedSignatures && sig != lastSignature
-                }
-                when {
-                    notInRound.isNotEmpty() -> notInRound[random.nextInt(notInRound.size)]
-                    else -> {
-                        val fallback = slice.filter { signatureOf(it) !in roundUsedSignatures }
-                        if (fallback.isNotEmpty()) fallback[random.nextInt(fallback.size)]
-                        else slice[random.nextInt(slice.size)]
-                    }
-                }
-            }
-        }
-
-        recordSignature(signatureOf(chosen))
-        return shuffleOptions(chosen, random)
-    }
 
     fun getQuestion(difficulty: Difficulty): Question {
         val pool = when (difficulty) {
@@ -167,9 +182,10 @@ object EnglishQuestionBank {
     private fun signatureOf(q: Question): String =
         "${q.prompt}|${q.visual}|${q.options[q.correctIndex]}"
 
-    private fun recordSignature(sig: String) {
+    private fun recordSignature(sig: String, type: QuestionType) {
         lastSignature = sig
         roundUsedSignatures.add(sig)
+        roundTypeHistory.add(type)
         recentHistory.addLast(sig)
         while (recentHistory.size > RECENT_HISTORY_LIMIT) {
             recentHistory.removeFirst()
@@ -178,11 +194,13 @@ object EnglishQuestionBank {
 
     fun resetRoundHistory() {
         roundUsedSignatures.clear()
+        roundTypeHistory.clear()
     }
 
     fun resetHistory() {
         usedIndices.clear()
         roundUsedSignatures.clear()
+        roundTypeHistory.clear()
         recentHistory.clear()
         lastSignature = null
     }

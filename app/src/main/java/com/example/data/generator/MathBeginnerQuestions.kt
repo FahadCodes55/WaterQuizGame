@@ -41,6 +41,7 @@ internal object MathBeginnerQuestions {
                 preferredDistractors = listOf(count - 1, count + 1, count + 2, count - 2),
                 questionType = QuestionType.COUNTING_GRID,
                 visual = QuestionVisual.CountingGrid(emoji = item.emoji, count = count),
+                clue = "Tap and count each ${item.singular} one by one.",
                 random = random
             )
         } else {
@@ -49,11 +50,17 @@ internal object MathBeginnerQuestions {
             val candidates = (poolMin..maxVal).shuffled(random).take(4)
             val answer = if (askBigger) candidates.max() else candidates.min()
             val prompt = if (askBigger) "Which number is biggest?" else "Which number is smallest?"
+            val clue = if (askBigger) {
+                "Compare the numbers and pick the greatest."
+            } else {
+                "Compare the numbers and pick the least."
+            }
             val options = candidates.shuffled(random)
             Question(
                 prompt = prompt,
                 options = options.map { it.toString() },
                 correctIndex = options.indexOf(answer),
+                clue = clue,
                 questionType = QuestionType.TEXT_ONLY
             )
         }
@@ -86,6 +93,7 @@ internal object MathBeginnerQuestions {
                 preferredDistractors = distractors,
                 questionType = QuestionType.BASE_TEN_BLOCKS,
                 visual = QuestionVisual.BaseTenBlocks(tens = tens, ones = ones),
+                clue = "Count the tall ten rods first, then the small cubes.",
                 random = random
             )
         } else {
@@ -97,6 +105,11 @@ internal object MathBeginnerQuestions {
             val ones = number % 10
             val askTens = random.nextBoolean()
             val prompt = if (askTens) "How many tens in $number?" else "How many ones in $number?"
+            val clue = if (askTens) {
+                "Look at the left digit in $number."
+            } else {
+                "Look at the right digit in $number."
+            }
             val answer = if (askTens) tens else ones
             val distractors = if (askTens) {
                 listOf(ones, tens * 10, tens + 1, tens - 1)
@@ -109,6 +122,7 @@ internal object MathBeginnerQuestions {
                 minVal = 0,
                 maxVal = 99,
                 preferredDistractors = distractors,
+                clue = clue,
                 random = random
             )
         }
@@ -135,7 +149,12 @@ internal object MathBeginnerQuestions {
                 Question(
                     prompt = if (askBigger) "Which number is biggest?" else "Which number is smallest?",
                     options = options.map { it.toString() },
-                    correctIndex = options.indexOf(answer)
+                    correctIndex = options.indexOf(answer),
+                    clue = if (askBigger) {
+                        "Check the tens digit first, then pick the greatest."
+                    } else {
+                        "Check the tens digit first, then pick the least."
+                    }
                 )
             }
             1 -> {
@@ -154,6 +173,7 @@ internal object MathBeginnerQuestions {
                     prompt = "Smallest to largest?",
                     correctOption = correct,
                     distractorPool = listOf(wrong1, wrong2, wrong3),
+                    clue = "Compare the tens digit first, then the ones.",
                     random = random
                 )
             }
@@ -181,6 +201,7 @@ internal object MathBeginnerQuestions {
                     distractorPool = distractors,
                     questionType = QuestionType.ORDINAL_ROW,
                     visual = QuestionVisual.OrdinalRow(animals.map { it.emoji }),
+                    clue = "Count along the line from the left side.",
                     random = random
                 )
             }
@@ -228,6 +249,7 @@ internal object MathBeginnerQuestions {
                 minVal = 0,
                 maxVal = 100,
                 preferredDistractors = distractors,
+                clue = "See how much each number jumps from step to step.",
                 random = random
             )
         } else {
@@ -255,6 +277,7 @@ internal object MathBeginnerQuestions {
                 preferredDistractors = distractors,
                 questionType = QuestionType.NUMBER_LINE,
                 visual = QuestionVisual.NumberLine(min = 0, max = 100, step = 10, target = target),
+                clue = "Count along the ten marks, then look between them.",
                 random = random
             )
         }
@@ -279,6 +302,7 @@ internal object MathBeginnerQuestions {
                             preferredDistractors = listOf(sum - 1, sum + 1, kotlin.math.abs(a - b)),
                             questionType = QuestionType.PICTURE_EQUATION,
                             visual = QuestionVisual.VisualEquation(item.emoji, a, "+", item.emoji, b),
+                            clue = "Start at ${maxOf(a, b)} and count on ${minOf(a, b)} more.",
                             random = random
                         )
                     } else {
@@ -293,6 +317,7 @@ internal object MathBeginnerQuestions {
                             preferredDistractors = listOf(diff + 1, diff - 1, a + b),
                             questionType = QuestionType.PICTURE_EQUATION,
                             visual = QuestionVisual.VisualEquation(item.emoji, a, "-", item.emoji, b),
+                            clue = "Start at $a and count back $b.",
                             random = random
                         )
                     }
@@ -306,6 +331,7 @@ internal object MathBeginnerQuestions {
                         minVal = 1,
                         maxVal = 12,
                         preferredDistractors = listOf(missing + 1, missing - 1, 10 + a),
+                        clue = "Count up from $a until you reach 10.",
                         random = random
                     )
                 }
@@ -326,6 +352,7 @@ internal object MathBeginnerQuestions {
                             preferredDistractors = listOf(sum - 1, sum + 1, sum - 10),
                             questionType = QuestionType.PICTURE_EQUATION,
                             visual = QuestionVisual.VisualEquation(item.emoji, a, "+", item.emoji, b),
+                            clue = "Start at ${maxOf(a, b)} and count on ${minOf(a, b)} more.",
                             random = random
                         )
                     }
@@ -339,6 +366,7 @@ internal object MathBeginnerQuestions {
                             minVal = 1,
                             maxVal = 20,
                             preferredDistractors = listOf(missing + 1, missing - 1, kotlin.math.abs(10 - a)),
+                            clue = "Count up from $a until you reach 20.",
                             random = random
                         )
                     }
@@ -354,6 +382,7 @@ internal object MathBeginnerQuestions {
                                 minVal = 10,
                                 maxVal = 99,
                                 preferredDistractors = listOf(ans - 10, ans + 10, a + (tens / 10)),
+                                clue = "Add $tens to the tens part of $a.",
                                 random = random
                             )
                         } else {
@@ -366,6 +395,7 @@ internal object MathBeginnerQuestions {
                                 minVal = 1,
                                 maxVal = 95,
                                 preferredDistractors = listOf(ans + 10, ans - 10, a + tens),
+                                clue = "Take $tens away from the tens part of $a.",
                                 random = random
                             )
                         }
@@ -387,6 +417,7 @@ internal object MathBeginnerQuestions {
                         minVal = 20,
                         maxVal = 99,
                         preferredDistractors = listOf(forgotCarry, ans + 1, ans - 1, ans - 10),
+                        clue = "Start at $a and count on $b more.",
                         random = random
                     )
                 } else {
@@ -402,6 +433,7 @@ internal object MathBeginnerQuestions {
                         minVal = 10,
                         maxVal = 95,
                         preferredDistractors = listOf(forgotBorrow, ans + 1, ans - 1, ans + 10),
+                        clue = "Start at $a and count back $b.",
                         random = random
                     )
                 }
@@ -440,6 +472,12 @@ internal object MathBeginnerQuestions {
         val use3D = tier >= 1 && random.nextBoolean()
         return if (!use3D) {
             val (id, name) = shapes2D.random(random)
+            val clue = when (id) {
+                "circle" -> "Look for the round shape with no corners."
+                "square" -> "Count four equal sides and four equal right-angle corners."
+                "triangle" -> "Count the sides: it has three straight sides."
+                else -> "Count four sides with two long and two short."
+            }
             val distractors = shapes2D.map { it.second }.filter { it != name }
             MathQuestionHelpers.buildStringQuestion(
                 prompt = "What shape is this?",
@@ -447,11 +485,18 @@ internal object MathBeginnerQuestions {
                 distractorPool = distractors,
                 questionType = QuestionType.DRAWN_SHAPE,
                 visual = QuestionVisual.ShapeVisual(shapeId = id, is3D = false),
+                clue = clue,
                 random = random
             )
         } else {
             val active3D = shapes3D.take(3) // cube, ball, can
             val (id, name) = active3D.random(random)
+            val clue = when (id) {
+                "cube" -> "It looks like a dice with flat square faces."
+                "ball" -> "It is round all over like a marble or globe."
+                "can" -> "It has round flat ends and curved sides like a tin."
+                else -> "It has a round base and meets at a point."
+            }
             val distractors = listOf("Cube", "Ball", "Can", "Box", "Cone").filter { it != name }
             MathQuestionHelpers.buildStringQuestion(
                 prompt = "What 3D shape?",
@@ -459,6 +504,7 @@ internal object MathBeginnerQuestions {
                 distractorPool = distractors,
                 questionType = QuestionType.DRAWN_SHAPE,
                 visual = QuestionVisual.ShapeVisual(shapeId = id, is3D = true),
+                clue = clue,
                 random = random
             )
         }
@@ -478,12 +524,18 @@ internal object MathBeginnerQuestions {
             "$hour:$flippedMin",
             "$nextHour:$flippedMin"
         )
+        val clue = if (minute == 0) {
+            "Short hand shows the hour; long hand points straight up."
+        } else {
+            "Short hand sits past the hour; long hand points down."
+        }
         return MathQuestionHelpers.buildStringQuestion(
             prompt = "What time is it?",
             correctOption = correct,
             distractorPool = distractors,
             questionType = QuestionType.CLOCK_FACE,
             visual = QuestionVisual.ClockFace(hour = hour, minute = minute),
+            clue = clue,
             random = random
         )
     }
@@ -507,6 +559,7 @@ internal object MathBeginnerQuestions {
                 preferredDistractors = listOf(count + 1, count - 1, count + 5, counts.first { it != count }),
                 questionType = QuestionType.TALLY_CHART,
                 visual = QuestionVisual.TallyChart(rows),
+                clue = "Count each crossed bundle first, then extra marks.",
                 random = random
             )
         } else {
@@ -521,6 +574,7 @@ internal object MathBeginnerQuestions {
                 preferredDistractors = listOf(total + 1, total - 1, kotlin.math.abs(counts[aIdx] - counts[bIdx])),
                 questionType = QuestionType.TALLY_CHART,
                 visual = QuestionVisual.TallyChart(rows),
+                clue = "Count both tally rows, then add them together.",
                 random = random
             )
         }

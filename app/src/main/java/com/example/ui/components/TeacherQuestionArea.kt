@@ -8,10 +8,15 @@ import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +25,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -29,9 +39,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeJoin
@@ -42,6 +55,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -64,18 +81,20 @@ fun TeacherQuestionArea(
     reactionState: DiverAnimationState,
     onBubbleAppeared: () -> Unit,
     modifier: Modifier = Modifier,
-    learningHelp: LearningHelpState? = null
+    learningHelp: LearningHelpState? = null,
+    isHintInteractive: Boolean = true,
+    onHintClicked: () -> Unit = {}
 ) {
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 10.dp),
+            .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(2.dp)
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         TeacherCharacter(
             animationState = reactionState,
-            height = 110.dp
+            height = 104.dp
         )
 
         QuestionSpeechBubble(
@@ -85,6 +104,100 @@ fun TeacherQuestionArea(
             learningHelp = learningHelp,
             modifier = Modifier.weight(1f)
         )
+
+        HintBubbleButton(
+            enabled = isHintInteractive && learningHelp == null && question.clue.isNotBlank(),
+            onClick = onHintClicked
+        )
+    }
+}
+
+@Composable
+fun HintBubbleButton(
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val activePulse = enabled
+    val infiniteTransition = rememberInfiniteTransition(label = "hint_pulse")
+    val pulseProgress by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = keyframes {
+                durationMillis = 3200
+                0f at 0
+                0f at 2200
+                1f at 2650 using FastOutSlowInEasing
+                0f at 3150 using FastOutSlowInEasing
+            },
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "hint_pulse_progress"
+    )
+
+    val scale = if (activePulse) 1f + pulseProgress * 0.11f else 1f
+    val haloAlpha = if (activePulse) 0.18f + pulseProgress * 0.52f else 0f
+    val buttonAlpha = if (enabled) 1f else 0.72f
+    val hintDesc = stringResource(R.string.hint_button_desc)
+
+    Box(
+        modifier = modifier
+            .size(48.dp)
+            .semantics { contentDescription = hintDesc }
+            .clickable(
+                enabled = enabled,
+                role = Role.Button,
+                onClickLabel = hintDesc,
+                onClick = onClick
+            )
+            .testTag("hint_button"),
+        contentAlignment = Alignment.Center
+    ) {
+        if (activePulse) {
+            Canvas(modifier = Modifier.size(48.dp)) {
+                drawCircle(
+                    color = Color(0xFFFFE082).copy(alpha = haloAlpha),
+                    radius = (size.minDimension / 2f) * (0.90f + pulseProgress * 0.12f)
+                )
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .size(42.dp)
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                    alpha = buttonAlpha
+                }
+                .shadow(4.dp, CircleShape)
+                .clip(CircleShape)
+                .background(
+                    Brush.radialGradient(
+                        colors = listOf(
+                            Color(0xFFFFFFFF),
+                            Color(0xFFFFF8E1),
+                            Color(0xFFFFD54F)
+                        ),
+                        center = Offset(18f, 14f),
+                        radius = 65f
+                    )
+                )
+                .border(
+                    width = 2.dp,
+                    color = Color(0xFFFFB300),
+                    shape = CircleShape
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Lightbulb,
+                contentDescription = null,
+                tint = Color(0xFFE65100),
+                modifier = Modifier.size(23.dp)
+            )
+        }
     }
 }
 
@@ -365,28 +478,6 @@ fun QuestionSpeechBubble(
                         .fillMaxWidth()
                         .testTag("teacher_learning_help_text")
                 )
-
-                learningHelp.hintText?.let { hint ->
-                    val hintFontSize = when {
-                        hint.length <= 22 -> 17.5.sp
-                        hint.length <= 36 -> 15.5.sp
-                        else -> 13.5.sp
-                    }
-                    Text(
-                        text = hint,
-                        color = Color(0xFF003366),
-                        fontFamily = ChildFriendlyFontFamily,
-                        fontSize = hintFontSize,
-                        fontWeight = FontWeight.ExtraBold,
-                        textAlign = TextAlign.Center,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        lineHeight = (hintFontSize.value * 1.22f).sp,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("teacher_learning_hint_text")
-                    )
-                }
             } else {
                 if (question.visual != null) {
                     QuestionVisualArea(visual = question.visual)

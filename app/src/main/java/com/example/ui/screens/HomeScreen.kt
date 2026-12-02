@@ -4,6 +4,11 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -12,6 +17,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -27,10 +33,12 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -46,6 +54,7 @@ import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Settings
@@ -54,6 +63,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -66,13 +76,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -86,8 +101,10 @@ import com.example.data.model.DiverCharacterInfo
 import com.example.data.model.EnglishLevel
 import com.example.data.model.GameMode
 import com.example.data.model.MathLevel
+import com.example.data.model.PearlWeekState
 import com.example.ui.components.CharacterPreviewOverlay
 import com.example.ui.components.DiverCharacter
+import com.example.ui.components.PearlWeekCard
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -120,6 +137,15 @@ fun HomeScreen(
     onStartEnglishLevel: (EnglishLevel) -> Unit = {},
     onToggleMute: () -> Unit,
     onOpenSettings: () -> Unit = {},
+    isDailyGiftAvailable: Boolean = false,
+    dailyGiftClaimedMessage: String? = null,
+    pearlWeekState: PearlWeekState = PearlWeekState(),
+    pendingPearlPopDayIndex: Int? = null,
+    onPearlPopAnimationFinished: () -> Unit = {},
+    onOpenAquarium: () -> Unit = {},
+    onClaimDailyGift: () -> Unit = {},
+    onDismissDailyGiftMessage: () -> Unit = {},
+    onButtonTap: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var previewCharacter by remember { mutableStateOf<DiverCharacterInfo?>(null) }
@@ -129,6 +155,13 @@ fun HomeScreen(
         if (friendlyLockedMessage != null) {
             delay(2600L)
             friendlyLockedMessage = null
+        }
+    }
+
+    LaunchedEffect(dailyGiftClaimedMessage) {
+        if (dailyGiftClaimedMessage != null) {
+            delay(2200L)
+            onDismissDailyGiftMessage()
         }
     }
 
@@ -142,7 +175,7 @@ fun HomeScreen(
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
                 .padding(horizontal = 20.dp)
-                .padding(top = 10.dp, bottom = 24.dp)
+                .padding(top = 8.dp, bottom = 16.dp)
         ) {
             val screenHeight = maxHeight
 
@@ -164,6 +197,10 @@ fun HomeScreen(
                         screenHeight = screenHeight,
                         totalStars = totalStars,
                         isMuted = isMuted,
+                        isDailyGiftAvailable = isDailyGiftAvailable,
+                        pearlWeekState = pearlWeekState,
+                        pendingPearlPopDayIndex = pendingPearlPopDayIndex,
+                        onPearlPopAnimationFinished = onPearlPopAnimationFinished,
                         unlockedCharacterIds = unlockedCharacterIds,
                         selectedCharacterId = selectedCharacterId,
                         hasInteractedWithCarousel = hasInteractedWithCarousel,
@@ -172,15 +209,20 @@ fun HomeScreen(
                         onUnlockCharacter = onUnlockCharacter,
                         onSelectCharacter = onSelectCharacter,
                         onShowLockedMessage = { char ->
+                            onButtonTap()
                             friendlyLockedMessage = "Collect ${char.unlockStars} stars to unlock ${char.name}!"
                         },
                         onOpenPreview = { char ->
+                            onButtonTap()
                             onCarouselInteracted()
                             previewCharacter = char
                         },
+                        onButtonTap = onButtonTap,
                         onSelectMode = onSelectMode,
                         onToggleMute = onToggleMute,
-                        onOpenSettings = onOpenSettings
+                        onOpenSettings = onOpenSettings,
+                        onOpenAquarium = onOpenAquarium,
+                        onClaimDailyGift = onClaimDailyGift
                     )
                 } else {
                     HomeLevelStep(
@@ -245,11 +287,52 @@ fun HomeScreen(
             }
         }
 
+        // Friendly daily bonus star confirmation pill
+        AnimatedVisibility(
+            visible = dailyGiftClaimedMessage != null && friendlyLockedMessage == null,
+            enter = fadeIn(tween(200)) + scaleIn(initialScale = 0.88f),
+            exit = fadeOut(tween(200)) + scaleOut(targetScale = 0.92f),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(top = 68.dp, start = 24.dp, end = 24.dp)
+        ) {
+            dailyGiftClaimedMessage?.let { msg ->
+                Row(
+                    modifier = Modifier
+                        .shadow(10.dp, RoundedCornerShape(22.dp))
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(Color(0xFAFFFFFF))
+                        .border(2.5.dp, Color(0xFFFFD54F), RoundedCornerShape(22.dp))
+                        .clickable(onClick = onDismissDailyGiftMessage)
+                        .padding(horizontal = 18.dp, vertical = 10.dp)
+                        .testTag("daily_gift_claimed_message"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Star,
+                        contentDescription = null,
+                        tint = Color(0xFFFFB300),
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Text(
+                        text = msg,
+                        color = Color(0xFF003366),
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Black,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        }
+
         // Interactive 3D-style character preview overlay
         previewCharacter?.let { char ->
             CharacterPreviewOverlay(
                 character = char,
-                onDismiss = { previewCharacter = null }
+                onDismiss = { previewCharacter = null },
+                onTapSound = onButtonTap
             )
         }
     }
@@ -260,6 +343,10 @@ private fun HomeSubjectStep(
     screenHeight: Dp,
     totalStars: Int,
     isMuted: Boolean,
+    isDailyGiftAvailable: Boolean,
+    pearlWeekState: PearlWeekState,
+    pendingPearlPopDayIndex: Int?,
+    onPearlPopAnimationFinished: () -> Unit,
     unlockedCharacterIds: Set<String>,
     selectedCharacterId: String,
     hasInteractedWithCarousel: Boolean,
@@ -269,16 +356,21 @@ private fun HomeSubjectStep(
     onSelectCharacter: (DiverCharacterInfo) -> Unit,
     onShowLockedMessage: (DiverCharacterInfo) -> Unit,
     onOpenPreview: (DiverCharacterInfo) -> Unit,
+    onButtonTap: () -> Unit,
     onSelectMode: (GameMode) -> Unit,
     onToggleMute: () -> Unit,
-    onOpenSettings: () -> Unit
+    onOpenSettings: () -> Unit,
+    onOpenAquarium: () -> Unit,
+    onClaimDailyGift: () -> Unit
 ) {
+    val isCompactHeight = screenHeight < 600.dp
+
     Column(
         modifier = Modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween
     ) {
-        // Top bar: Star counter, small "i" button, Mute button
+        // Top bar: Star counter, My Aquarium button, Settings button, Mute button
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -288,8 +380,31 @@ private fun HomeSubjectStep(
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                val aquariumDesc = stringResource(id = R.string.aquarium_button_desc)
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .clickable(onClick = onOpenAquarium)
+                        .semantics { contentDescription = aquariumDesc }
+                        .testTag("aquarium_button"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .shadow(4.dp, CircleShape)
+                            .clip(CircleShape)
+                            .background(Color(0xF8FFFFFF))
+                            .border(2.dp, Color(0xFF4DD0E1), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        AquariumIconGlyph(modifier = Modifier.size(22.dp))
+                    }
+                }
+
                 Box(
                     modifier = Modifier
                         .size(48.dp)
@@ -300,7 +415,7 @@ private fun HomeSubjectStep(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(42.dp)
+                            .size(40.dp)
                             .shadow(4.dp, CircleShape)
                             .clip(CircleShape)
                             .background(Color(0xF8FFFFFF))
@@ -311,7 +426,7 @@ private fun HomeSubjectStep(
                             imageVector = Icons.Default.Settings,
                             contentDescription = stringResource(id = R.string.settings_button_desc),
                             tint = Color(0xFF003366),
-                            modifier = Modifier.size(23.dp)
+                            modifier = Modifier.size(21.dp)
                         )
                     }
                 }
@@ -323,10 +438,14 @@ private fun HomeSubjectStep(
             }
         }
 
-        val titleGapBelowTopBar = (screenHeight * 0.036f).coerceIn(24.dp, 36.dp)
+        val titleGapBelowTopBar = if (isCompactHeight) {
+            2.dp
+        } else {
+            (screenHeight * 0.014f).coerceIn(6.dp, 16.dp)
+        }
         Spacer(modifier = Modifier.height(titleGapBelowTopBar).testTag("title_top_spacer"))
 
-        // "Coral Climb" title (~8-10% down from top, at least 24dp below top bar)
+        // "Coral Climb" title
         Box(
             modifier = Modifier
                 .shadow(6.dp, RoundedCornerShape(22.dp))
@@ -337,19 +456,47 @@ private fun HomeSubjectStep(
                     )
                 )
                 .border(2.5.dp, Color(0xFF80DEEA), RoundedCornerShape(22.dp))
-                .padding(horizontal = 24.dp, vertical = 7.dp)
+                .padding(
+                    horizontal = 24.dp,
+                    vertical = if (isCompactHeight) 5.dp else 7.dp
+                )
                 .testTag("home_title_badge")
         ) {
             Text(
                 text = "Coral Climb",
                 color = Color.White,
-                fontSize = 28.sp,
+                fontSize = if (isCompactHeight) 24.sp else 28.sp,
                 fontWeight = FontWeight.Black,
                 textAlign = TextAlign.Center
             )
         }
 
-        Spacer(modifier = Modifier.height(6.dp))
+        // Gentle Daily Gift Bubble (only shown once per day until tapped; no streak, timer, or pressure)
+        AnimatedVisibility(
+            visible = isDailyGiftAvailable,
+            enter = fadeIn(tween(240)) + scaleIn(initialScale = 0.85f),
+            exit = fadeOut(tween(200)) + scaleOut(targetScale = 0.85f)
+        ) {
+            DailyGiftBubble(
+                onClick = onClaimDailyGift,
+                modifier = Modifier.padding(top = 6.dp)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(if (isCompactHeight) 4.dp else 6.dp))
+
+        // Gentle weekly Pearl Week clam shell card (Mon-Sun)
+        PearlWeekCard(
+            state = pearlWeekState,
+            isCompact = isCompactHeight,
+            popDayIndex = pendingPearlPopDayIndex,
+            onPopAnimationFinished = onPearlPopAnimationFinished,
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = 560.dp)
+        )
+
+        Spacer(modifier = Modifier.height(4.dp))
 
         // Character Selection Carousel in front of sea animals
         CharacterCarouselSection(
@@ -364,17 +511,19 @@ private fun HomeSubjectStep(
             onSelectCharacter = onSelectCharacter,
             onShowLockedMessage = onShowLockedMessage,
             onOpenPreview = onOpenPreview,
+            onButtonTap = onButtonTap,
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .padding(vertical = 4.dp)
+                .padding(vertical = 2.dp)
         )
 
         // Bottom Controls: Math and English directly over ocean background (no panel behind them)
+        val buttonHeight = if (isCompactHeight) 92.dp else 112.dp
         Column(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(if (isCompactHeight) 6.dp else 10.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -388,6 +537,7 @@ private fun HomeSubjectStep(
                     glowColor = Color(0xFFFFAB91),
                     onClick = { onSelectMode(GameMode.MATH) },
                     modifier = Modifier.weight(1f),
+                    buttonHeight = buttonHeight,
                     tag = "select_math_mode"
                 )
 
@@ -399,6 +549,7 @@ private fun HomeSubjectStep(
                     glowColor = Color(0xFF81D4FA),
                     onClick = { onSelectMode(GameMode.ENGLISH) },
                     modifier = Modifier.weight(1f),
+                    buttonHeight = buttonHeight,
                     tag = "select_english_mode"
                 )
             }
@@ -424,6 +575,63 @@ private fun HomeSubjectStep(
 }
 
 @Composable
+private fun DailyGiftBubble(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val transition = rememberInfiniteTransition(label = "daily_gift_float")
+    val bobDp by transition.animateFloat(
+        initialValue = -2.5f,
+        targetValue = 2.5f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1600, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "daily_gift_bob"
+    )
+
+    Row(
+        modifier = modifier
+            .offset(y = bobDp.dp)
+            .minimumInteractiveComponentSize()
+            .height(48.dp)
+            .shadow(8.dp, RoundedCornerShape(24.dp), spotColor = Color(0xFFFFD54F))
+            .clip(RoundedCornerShape(24.dp))
+            .background(
+                Brush.horizontalGradient(
+                    listOf(Color(0xFFFFF8E1), Color(0xFFFFFFFF), Color(0xFFE1F5FE))
+                )
+            )
+            .border(2.5.dp, Color(0xFFFFB300), RoundedCornerShape(24.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp)
+            .testTag("daily_gift_bubble"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Icon(
+            imageVector = Icons.Default.CardGiftcard,
+            contentDescription = null,
+            tint = Color(0xFFFF7043),
+            modifier = Modifier.size(22.dp)
+        )
+        Text(
+            text = stringResource(id = R.string.daily_gift_label),
+            color = Color(0xFF003366),
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Black,
+            maxLines = 1
+        )
+        Icon(
+            imageVector = Icons.Default.Star,
+            contentDescription = null,
+            tint = Color(0xFFFFB300),
+            modifier = Modifier.size(18.dp)
+        )
+    }
+}
+
+@Composable
 private fun CharacterCarouselSection(
     screenHeight: Dp,
     totalStars: Int,
@@ -436,6 +644,7 @@ private fun CharacterCarouselSection(
     onSelectCharacter: (DiverCharacterInfo) -> Unit,
     onShowLockedMessage: (DiverCharacterInfo) -> Unit,
     onOpenPreview: (DiverCharacterInfo) -> Unit,
+    onButtonTap: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val characters = DiverCatalog.characters
@@ -483,9 +692,9 @@ private fun CharacterCarouselSection(
             .testTag("character_carousel")
     ) {
         val availableHeight = maxHeight
-        // Around 26-30% of screen height on standard screens, clamped gracefully so controls never clip
-        val diverHeight = (screenHeight * 0.26f)
-            .coerceIn(110.dp, (availableHeight - 104.dp).coerceAtLeast(110.dp))
+        val minDiverHeight = if (screenHeight < 600.dp) 80.dp else 110.dp
+        val diverHeight = (screenHeight * 0.25f)
+            .coerceIn(minDiverHeight, (availableHeight - 104.dp).coerceAtLeast(minDiverHeight))
 
         Column(
             modifier = Modifier.fillMaxSize(),
@@ -549,6 +758,7 @@ private fun CharacterCarouselSection(
                     icon = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
                     contentDescription = "Previous character",
                     onClick = {
+                        onButtonTap()
                         onCarouselInteracted()
                         val prev = (pagerState.currentPage - 1 + characters.size) % characters.size
                         scope.launch {
@@ -569,6 +779,7 @@ private fun CharacterCarouselSection(
                     icon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = "Next character",
                     onClick = {
+                        onButtonTap()
                         onCarouselInteracted()
                         val next = (pagerState.currentPage + 1) % characters.size
                         scope.launch {
@@ -1192,6 +1403,52 @@ private fun MathPathStepButton(
 }
 
 @Composable
+private fun AquariumIconGlyph(modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        // Rounded bowl water fill
+        drawCircle(
+            color = Color(0xFF4FC3F7).copy(alpha = 0.35f),
+            radius = w * 0.42f,
+            center = Offset(w * 0.5f, h * 0.56f)
+        )
+        // Bowl glass outline
+        drawCircle(
+            color = Color(0xFF0277BD),
+            radius = w * 0.42f,
+            center = Offset(w * 0.5f, h * 0.56f),
+            style = Stroke(width = 1.8.dp.toPx())
+        )
+        // Bowl rim at top
+        drawLine(
+            color = Color(0xFF0277BD),
+            start = Offset(w * 0.28f, h * 0.18f),
+            end = Offset(w * 0.72f, h * 0.18f),
+            strokeWidth = 2.dp.toPx(),
+            cap = StrokeCap.Round
+        )
+        // Tiny coral fish body + tail inside bowl
+        drawCircle(
+            color = Color(0xFFFF7043),
+            radius = w * 0.14f,
+            center = Offset(w * 0.54f, h * 0.58f)
+        )
+        drawCircle(
+            color = Color(0xFFFF7043),
+            radius = w * 0.08f,
+            center = Offset(w * 0.35f, h * 0.58f)
+        )
+        // Tiny rising bubble
+        drawCircle(
+            color = Color(0xFF0288D1),
+            radius = w * 0.06f,
+            center = Offset(w * 0.65f, h * 0.34f)
+        )
+    }
+}
+
+@Composable
 private fun StarsCounterBadge(totalStars: Int) {
     Box(
         modifier = Modifier
@@ -1199,24 +1456,25 @@ private fun StarsCounterBadge(totalStars: Int) {
             .clip(RoundedCornerShape(24.dp))
             .background(Color(0xF8FFFFFF))
             .border(2.5.dp, Color(0xFFFFD54F), RoundedCornerShape(24.dp))
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .padding(horizontal = 10.dp, vertical = 6.dp)
             .testTag("total_stars_badge")
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             Icon(
                 imageVector = Icons.Default.Star,
                 contentDescription = "Total Stars",
                 tint = Color(0xFFFFB300),
-                modifier = Modifier.size(26.dp)
+                modifier = Modifier.size(21.dp)
             )
             Text(
                 text = "$totalStars Stars",
                 color = Color(0xFF003366),
-                fontSize = 17.sp,
-                fontWeight = FontWeight.Black
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Black,
+                maxLines = 1
             )
         }
     }
@@ -1237,7 +1495,7 @@ private fun MuteCircleButton(
     ) {
         Box(
             modifier = Modifier
-                .size(44.dp)
+                .size(40.dp)
                 .shadow(4.dp, CircleShape)
                 .clip(CircleShape)
                 .background(Color(0xF8FFFFFF))
@@ -1248,7 +1506,7 @@ private fun MuteCircleButton(
                 imageVector = if (isMuted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
                 contentDescription = if (isMuted) "Unmute Sound" else "Mute Sound",
                 tint = Color(0xFF003366),
-                modifier = Modifier.size(23.dp)
+                modifier = Modifier.size(21.dp)
             )
         }
     }
@@ -1263,11 +1521,12 @@ private fun SubjectModeButton(
     glowColor: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    buttonHeight: Dp = 112.dp,
     tag: String
 ) {
     Box(
         modifier = modifier
-            .height(112.dp)
+            .height(buttonHeight)
             .shadow(
                 elevation = 10.dp,
                 shape = RoundedCornerShape(24.dp),

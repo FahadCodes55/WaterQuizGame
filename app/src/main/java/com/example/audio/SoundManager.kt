@@ -9,12 +9,122 @@ import com.example.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.PI
+import kotlin.math.exp
+import kotlin.math.pow
 import kotlin.math.sin
 
-class SoundManager(private val context: Context? = null) {
+enum class SoundEffect {
+    TAP,
+    CORRECT,
+    WRONG,
+    ROUND_WIN,
+    LEVEL_UP,
+    CHARACTER_UNLOCK
+}
+
+interface SfxPlaybackEngine {
+    fun play(effect: SoundEffect, pcm: ShortArray, sampleRate: Int, volume: Float)
+    fun release() {}
+}
+
+internal class AudioTrackSfxPlaybackEngine(
+    private val scope: CoroutineScope
+) : SfxPlaybackEngine {
+    private val activeTracks = mutableSetOf<AudioTrack>()
+
+    override fun play(effect: SoundEffect, pcm: ShortArray, sampleRate: Int, volume: Float) {
+        if (pcm.isEmpty()) return
+        scope.launch {
+            var audioTrack: AudioTrack? = null
+            try {
+                val minBytes = AudioTrack.getMinBufferSize(
+                    sampleRate,
+                    AudioFormat.CHANNEL_OUT_MONO,
+                    AudioFormat.ENCODING_PCM_16BIT
+                )
+                if (minBytes <= 0) return@launch
+                val bufferSize = minBytes.coerceAtLeast(pcm.size * 2)
+
+                audioTrack = AudioTrack.Builder()
+                    .setAudioAttributes(
+                        AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_GAME)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                            .build()
+                    )
+                    .setAudioFormat(
+                        AudioFormat.Builder()
+                            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                            .setSampleRate(sampleRate)
+                            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                            .build()
+                    )
+                    .setBufferSizeInBytes(bufferSize)
+                    .setTransferMode(AudioTrack.MODE_STATIC)
+                    .build()
+
+                synchronized(activeTracks) {
+                    activeTracks.add(audioTrack)
+                }
+
+                audioTrack.write(pcm, 0, pcm.size)
+                audioTrack.setVolume(volume.coerceIn(0f, 1f))
+                audioTrack.play()
+
+                val durationMs = (pcm.size * 1000L) / sampleRate + 40L
+                delay(durationMs)
+                try {
+                    audioTrack.stop()
+                } catch (_: Exception) {
+                    // Safely ignore stop errors
+                }
+            } catch (_: Exception) {
+                // AudioTrack fallback safety (e.g. headless/test environments)
+            } finally {
+                audioTrack?.let { track ->
+                    synchronized(activeTracks) {
+                        activeTracks.remove(track)
+                    }
+                    try {
+                        track.release()
+                    } catch (_: Exception) {
+                        // Safely ignore release errors
+                    }
+                }
+            }
+        }
+    }
+
+    override fun release() {
+        val snapshot = synchronized(activeTracks) {
+            val copy = activeTracks.toList()
+            activeTracks.clear()
+            copy
+        }
+        for (track in snapshot) {
+            try {
+                track.stop()
+            } catch (_: Exception) {
+                // Safely ignore stop errors
+            }
+            try {
+                track.release()
+            } catch (_: Exception) {
+                // Safely ignore release errors
+            }
+        }
+    }
+}
+
+class SoundManager(
+    private val context: Context? = null,
+    sfxEngine: SfxPlaybackEngine? = null
+) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val sfxPlaybackEngine: SfxPlaybackEngine = sfxEngine ?: AudioTrackSfxPlaybackEngine(scope)
     private var bgmPlayer: MediaPlayer? = null
     private var isAppInForeground: Boolean = true
 
@@ -29,9 +139,11 @@ class SoundManager(private val context: Context? = null) {
         }
 
     companion object {
+        const val SAMPLE_RATE = 44100
+        const val MAX_EFFECT_DURATION_MS = 800
         const val DEFAULT_MUSIC_VOLUME = 0.65f
         const val MAX_EFFECTIVE_MUSIC_GAIN = 0.55f
-        const val SFX_TONE_GAIN = 0.94f
+        const val SFX_TONE_GAIN = 0.82f
     }
 
     var musicVolume: Float = DEFAULT_MUSIC_VOLUME
@@ -52,7 +164,11 @@ class SoundManager(private val context: Context? = null) {
             isMusicEnabled = !value
         }
 
-    private val sampleRate = 44100
+    private val sampleRate = SAMPLE_RATE
+
+    private val cachedEffects: Map<SoundEffect, ShortArray> by lazy {
+        SoundEffect.entries.associateWith { synthesizeEffect(it) }
+    }
 
     @Synchronized
     fun onAppForeground() {
@@ -127,128 +243,128 @@ class SoundManager(private val context: Context? = null) {
         } catch (_: Exception) {
             bgmPlayer = null
         }
+        sfxPlaybackEngine.release()
     }
 
-    fun playCorrect() {
+    fun playTap() = playEffect(SoundEffect.TAP)
+
+    fun playPop() = playEffect(SoundEffect.TAP)
+
+    fun playCorrect() = playEffect(SoundEffect.CORRECT)
+
+    fun playWrong() = playEffect(SoundEffect.WRONG)
+
+    fun playRoundWin() = playEffect(SoundEffect.ROUND_WIN)
+
+    fun playLevelUp() = playEffect(SoundEffect.LEVEL_UP)
+
+    fun playCharacterUnlock() = playEffect(SoundEffect.CHARACTER_UNLOCK)
+
+    fun playVictory() = playEffect(SoundEffect.ROUND_WIN)
+
+    fun playEffect(effect: SoundEffect) {
         if (!isSfxEnabled) return
-        scope.launch {
-            // Ascending major chord (C5, E5, G5) clearly audible over music
-            val notes = listOf(523.25 to 75, 659.25 to 75, 783.99 to 150)
-            val fullPcm = mutableListOf<Short>()
-            for ((freq, durationMs) in notes) {
-                fullPcm.addAll(generateSineTone(freq, durationMs, SFX_TONE_GAIN))
-            }
-            playPcm(fullPcm.toShortArray())
-        }
+        val pcm = cachedEffects[effect] ?: synthesizeEffect(effect)
+        val volume = if (effect == SoundEffect.TAP) 0.78f else 1.0f
+        sfxPlaybackEngine.play(
+            effect = effect,
+            pcm = pcm,
+            sampleRate = sampleRate,
+            volume = volume
+        )
     }
 
-    fun playPop() {
-        if (!isSfxEnabled) return
-        scope.launch {
-            // Crisp bubble pop: rising frequency clearly audible over music
-            val durationMs = 70
-            val samples = (sampleRate * (durationMs / 1000.0)).toInt()
-            val pcm = ShortArray(samples)
-            for (i in 0 until samples) {
-                val progress = i.toDouble() / samples
-                val freq = 360.0 + progress * 460.0 // 360Hz to 820Hz
-                val envelope = (1.0 - progress) * (1.0 - progress)
-                val wave = 0.8 * sin(2.0 * PI * freq * i / sampleRate) +
-                    0.2 * sin(2.0 * PI * (freq * 2.0) * i / sampleRate)
-                val sample = (wave * envelope * SFX_TONE_GAIN).coerceIn(-1.0, 1.0)
-                pcm[i] = (sample * Short.MAX_VALUE).toInt().toShort()
-            }
-            playPcm(pcm)
-        }
+    internal fun synthesizeEffect(effect: SoundEffect): ShortArray = when (effect) {
+        SoundEffect.TAP -> synthesizeTap()
+        SoundEffect.CORRECT -> synthesizeTwoNoteChime(
+            notes = listOf(523.25 to 110, 783.99 to 190),
+            gain = SFX_TONE_GAIN
+        )
+        SoundEffect.WRONG -> synthesizeWrongBloop()
+        SoundEffect.ROUND_WIN -> synthesizeChimeNotes(
+            notes = listOf(523.25 to 105, 659.25 to 105, 783.99 to 230),
+            gain = SFX_TONE_GAIN
+        )
+        SoundEffect.LEVEL_UP -> synthesizeChimeNotes(
+            notes = listOf(523.25 to 95, 659.25 to 95, 783.99 to 95, 1046.50 to 295),
+            gain = SFX_TONE_GAIN
+        )
+        SoundEffect.CHARACTER_UNLOCK -> synthesizeChimeNotes(
+            notes = listOf(587.33 to 90, 739.99 to 90, 880.00 to 95, 1174.66 to 245),
+            gain = SFX_TONE_GAIN * 0.92f
+        )
     }
 
-    fun playWrong() {
-        if (!isSfxEnabled) return
-        scope.launch {
-            // Soft friendly "boing" / wobble - clearly audible over music
-            val notes = listOf(280.0 to 95, 210.0 to 130)
-            val fullPcm = mutableListOf<Short>()
-            for ((freq, durationMs) in notes) {
-                fullPcm.addAll(generateSineTone(freq, durationMs, SFX_TONE_GAIN))
-            }
-            playPcm(fullPcm.toShortArray())
-        }
-    }
-
-    fun playVictory() {
-        if (!isSfxEnabled) return
-        scope.launch {
-            // Celebratory fanfare (C5, E5, G5, C6)
-            val notes = listOf(523.25 to 95, 659.25 to 95, 783.99 to 115, 1046.50 to 230)
-            val fullPcm = mutableListOf<Short>()
-            for ((freq, durationMs) in notes) {
-                fullPcm.addAll(generateSineTone(freq, durationMs, SFX_TONE_GAIN))
-            }
-            playPcm(fullPcm.toShortArray())
-        }
-    }
-
-    private fun generateSineTone(freq: Double, durationMs: Int, volume: Float): List<Short> {
+    private fun synthesizeTap(): ShortArray {
+        val durationMs = 55
         val samples = (sampleRate * (durationMs / 1000.0)).toInt()
-        val result = ArrayList<Short>(samples)
+        val pcm = ShortArray(samples)
+        var phase = 0.0
         for (i in 0 until samples) {
             val progress = i.toDouble() / samples
-            // Smooth attack and release envelope to prevent clicking while keeping punchy volume
-            val attack = (progress * 12).coerceAtMost(1.0)
-            val release = ((1.0 - progress) * 5).coerceIn(0.0, 1.0)
-            val envelope = attack * release
-            val harmonicWave = 0.8 * sin(2.0 * PI * freq * i / sampleRate) +
-                0.2 * sin(2.0 * PI * (freq * 2.0) * i / sampleRate)
-            val sample = (harmonicWave * envelope * volume).coerceIn(-1.0, 1.0)
-            result.add((sample * Short.MAX_VALUE).toInt().toShort())
+            val freq = 440.0 + progress * 220.0
+            phase += 2.0 * PI * freq / sampleRate
+            val attack = (progress * 14.0).coerceAtMost(1.0)
+            val decay = (1.0 - progress).pow(2.2)
+            val sample = (sin(phase) * attack * decay * (SFX_TONE_GAIN * 0.80f)).coerceIn(-1.0, 1.0)
+            pcm[i] = (sample * Short.MAX_VALUE).toInt().toShort()
         }
-        return result
+        return pcm
     }
 
-    private fun playPcm(pcm: ShortArray) {
-        var audioTrack: AudioTrack? = null
-        try {
-            val bufferSize = AudioTrack.getMinBufferSize(
-                sampleRate,
-                AudioFormat.CHANNEL_OUT_MONO,
-                AudioFormat.ENCODING_PCM_16BIT
-            ).coerceAtLeast(pcm.size * 2)
+    private fun synthesizeTwoNoteChime(
+        notes: List<Pair<Double, Int>>,
+        gain: Float
+    ): ShortArray = synthesizeChimeNotes(notes, gain)
 
-            audioTrack = AudioTrack.Builder()
-                .setAudioAttributes(
-                    AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_GAME)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                        .build()
-                )
-                .setAudioFormat(
-                    AudioFormat.Builder()
-                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                        .setSampleRate(sampleRate)
-                        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
-                        .build()
-                )
-                .setBufferSizeInBytes(bufferSize)
-                .setTransferMode(AudioTrack.MODE_STATIC)
-                .build()
-
-            audioTrack.write(pcm, 0, pcm.size)
-            audioTrack.setVolume(1.0f)
-            audioTrack.play()
-
-            // Release after playback
-            val durationMs = (pcm.size * 1000L) / sampleRate + 50
-            Thread.sleep(durationMs)
-            audioTrack.stop()
-        } catch (_: Exception) {
-            // AudioTrack fallback safety
-        } finally {
-            try {
-                audioTrack?.release()
-            } catch (_: Exception) {
-                // Safely ignore release errors
-            }
+    private fun synthesizeWrongBloop(): ShortArray {
+        val durationMs = 215
+        val samples = (sampleRate * (durationMs / 1000.0)).toInt()
+        val pcm = ShortArray(samples)
+        var phase = 0.0
+        for (i in 0 until samples) {
+            val progress = i.toDouble() / samples
+            // Soft downward-gliding pure sine "bloop" (no harsh harmonics)
+            val freq = 250.0 - progress * 115.0 // 250Hz -> 135Hz
+            phase += 2.0 * PI * freq / sampleRate
+            val attack = (progress * 10.0).coerceAtMost(1.0)
+            val release = ((1.0 - progress) * 3.5).coerceIn(0.0, 1.0)
+            val bell = sin(PI * progress).pow(0.65)
+            val envelope = attack * release * bell
+            val sample = (sin(phase) * envelope * (SFX_TONE_GAIN * 0.95f)).coerceIn(-1.0, 1.0)
+            pcm[i] = (sample * Short.MAX_VALUE).toInt().toShort()
         }
+        return pcm
+    }
+
+    private fun synthesizeChimeNotes(
+        notes: List<Pair<Double, Int>>,
+        gain: Float
+    ): ShortArray {
+        val totalSamples = notes.sumOf { (_, durationMs) ->
+            (sampleRate * (durationMs / 1000.0)).toInt()
+        }
+        val pcm = ShortArray(totalSamples)
+        var offset = 0
+        for ((index, note) in notes.withIndex()) {
+            val (freq, durationMs) = note
+            val isLast = index == notes.lastIndex
+            val samples = (sampleRate * (durationMs / 1000.0)).toInt()
+            for (i in 0 until samples) {
+                val progress = i.toDouble() / samples
+                val attack = (progress * 16.0).coerceAtMost(1.0)
+                val decayRate = if (isLast) 3.2 else 1.8
+                val decay = exp(-progress * decayRate)
+                val endFade = ((1.0 - progress) * 10.0).coerceIn(0.0, 1.0)
+                val envelope = attack * decay * endFade
+                val wave = 0.88 * sin(2.0 * PI * freq * i / sampleRate) +
+                    0.12 * sin(2.0 * PI * (freq * 2.0) * i / sampleRate)
+                val sample = (wave * envelope * gain).coerceIn(-1.0, 1.0)
+                pcm[offset + i] = (sample * Short.MAX_VALUE).toInt().toShort()
+            }
+            offset += samples
+        }
+        return pcm
     }
 }
 

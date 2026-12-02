@@ -36,12 +36,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -122,6 +125,9 @@ fun SettingsScreen(
     onSfxEnabledChange: (Boolean) -> Unit,
     onResetProgress: () -> Unit,
     onBackClicked: () -> Unit,
+    onHowToPlayClick: () -> Unit = {},
+    onPrivacyPolicyClick: () -> Unit = {},
+    onButtonTap: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var parentCheckChallenge by remember { mutableStateOf<ParentCheckChallenge?>(null) }
@@ -290,7 +296,123 @@ fun SettingsScreen(
 
                 HorizontalDivider(color = Color(0xFFE1F5FE), thickness = 1.5.dp)
 
-                // 3. Credits (plain text >= 14sp, no link)
+                // 3. How to play: replay tutorial
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(58.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .clickable(onClick = onHowToPlayClick)
+                        .padding(horizontal = 4.dp)
+                        .testTag("settings_how_to_play_row"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(42.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFFE0F7FA)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.HelpOutline,
+                                contentDescription = null,
+                                tint = Color(0xFF00838F),
+                                modifier = Modifier.size(23.dp)
+                            )
+                        }
+
+                        Column {
+                            Text(
+                                text = "How to play",
+                                color = Color(0xFF003366),
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Black
+                            )
+                            Text(
+                                text = "See the 3 quick game tips",
+                                color = Color(0xFF0277BD),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = "Open How to play",
+                        tint = Color(0xFF0277BD),
+                        modifier = Modifier.size(26.dp)
+                    )
+                }
+
+                HorizontalDivider(color = Color(0xFFE1F5FE), thickness = 1.5.dp)
+
+                // 4. Privacy Policy: open offline Privacy Policy screen
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(58.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .clickable(onClick = onPrivacyPolicyClick)
+                        .padding(horizontal = 4.dp)
+                        .testTag("settings_privacy_policy_row"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(42.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFFE8F5E9)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.PrivacyTip,
+                                contentDescription = null,
+                                tint = Color(0xFF2E7D32),
+                                modifier = Modifier.size(23.dp)
+                            )
+                        }
+
+                        Column {
+                            Text(
+                                text = stringResource(id = R.string.privacy_policy_title),
+                                color = Color(0xFF003366),
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Black
+                            )
+                            Text(
+                                text = stringResource(id = R.string.privacy_policy_row_subtitle),
+                                color = Color(0xFF0277BD),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = stringResource(id = R.string.privacy_policy_title),
+                        tint = Color(0xFF0277BD),
+                        modifier = Modifier.size(26.dp)
+                    )
+                }
+
+                HorizontalDivider(color = Color(0xFFE1F5FE), thickness = 1.5.dp)
+
+                // 4. Credits (plain text >= 14sp, no link)
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = stringResource(id = R.string.credits_title),
@@ -328,6 +450,7 @@ fun SettingsScreen(
 
                     Button(
                         onClick = {
+                            onButtonTap()
                             parentCheckChallenge = ParentCheckGenerator.generate()
                         },
                         modifier = Modifier
@@ -404,6 +527,14 @@ fun SettingsScreen(
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium
                     )
+
+                    Text(
+                        text = stringResource(id = R.string.about_privacy_policy_line),
+                        color = Color(0xFF0277BD),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.testTag("settings_about_privacy_line")
+                    )
                 }
             }
         }
@@ -449,6 +580,7 @@ fun SettingsScreen(
             ParentCheckDialog(
                 challenge = challenge,
                 onOptionSelected = { chosen ->
+                    onButtonTap()
                     if (chosen == challenge.correctAnswer) {
                         parentCheckChallenge = null
                         showResetConfirmation = true
@@ -456,7 +588,10 @@ fun SettingsScreen(
                         parentCheckChallenge = null
                     }
                 },
-                onDismiss = { parentCheckChallenge = null }
+                onDismiss = {
+                    onButtonTap()
+                    parentCheckChallenge = null
+                }
             )
         }
 
@@ -464,11 +599,15 @@ fun SettingsScreen(
         if (showResetConfirmation) {
             ResetConfirmationDialog(
                 onConfirm = {
+                    onButtonTap()
                     onResetProgress()
                     showResetConfirmation = false
                     showResetDoneBanner = true
                 },
-                onDismiss = { showResetConfirmation = false }
+                onDismiss = {
+                    onButtonTap()
+                    showResetConfirmation = false
+                }
             )
         }
     }

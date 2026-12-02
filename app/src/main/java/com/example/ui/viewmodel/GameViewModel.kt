@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import com.example.audio.SoundManager
 import com.example.data.generator.EnglishQuestionBank
 import com.example.data.generator.MathQuestionGenerator
+import com.example.data.model.AquariumCatalog
+import com.example.data.model.AquariumRevealEvent
 import com.example.data.model.Difficulty
 import com.example.data.model.DiverAnimationState
 import com.example.data.model.DiverCatalog
@@ -17,7 +19,9 @@ import com.example.data.model.LearningHelpFormatter
 import com.example.data.model.LearningHelpState
 import com.example.data.model.MathLevel
 import com.example.data.model.MathProgressionCatalog
+import com.example.data.model.PearlWeekState
 import com.example.data.model.Question
+import com.example.data.model.RoundRewardsResult
 import com.example.data.model.RoundStats
 import com.example.data.model.ZoneCatalog
 import com.example.data.model.ZoneInfo
@@ -64,6 +68,15 @@ sealed interface GameScreenState {
     ) : GameScreenState
     data object GameOver : GameScreenState
     data object Settings : GameScreenState
+    data object PrivacyPolicy : GameScreenState
+    data object MyAquarium : GameScreenState
+    data class Tutorial(val fromSettings: Boolean = false) : GameScreenState
+}
+
+enum class PostRevealAction {
+    HOME,
+    NEXT_ROUND,
+    RETRY
 }
 
 data class GameUiState(
@@ -80,6 +93,15 @@ data class GameUiState(
     val unlockedCharacterIds: Set<String> = setOf(DiverCatalog.OLLIE.id),
     val selectedCharacterId: String = DiverCatalog.OLLIE.id,
     val hasInteractedWithCarousel: Boolean = false,
+    val unlockedAquariumFriendIds: Set<String> = emptySet(),
+    val hasTodayFriendArrived: Boolean = false,
+    val isDailyGiftAvailable: Boolean = false,
+    val dailyGiftClaimedMessage: String? = null,
+    val pearlWeekState: PearlWeekState = PearlWeekState(),
+    val pendingPearlPopDayIndex: Int? = null,
+    val pendingAquariumReveals: List<AquariumRevealEvent> = emptyList(),
+    val isRevealOverlayVisible: Boolean = false,
+    val pendingPostRevealAction: PostRevealAction? = null,
 
     // Math 15-round progression state
     val mathMediumUnlocked: Boolean = false,
@@ -118,6 +140,7 @@ data class GameUiState(
     val isQuestionAppearing: Boolean = false,
     val isCharacterSwimmingIn: Boolean = false,
     val isRoundWinSwimmingUp: Boolean = false,
+    val isHintPopupVisible: Boolean = false,
     val roundSessionId: Long = 0L,
     val questionSequenceId: Long = 0L,
     val isAppInBackground: Boolean = false
@@ -125,12 +148,37 @@ data class GameUiState(
 
 internal const val LEARNING_HELP_DURATION_MS = 1550L
 
-class GameViewModel(application: Application) : AndroidViewModel(application) {
-    private val repository = GameProgressRepository(application.applicationContext)
+class GameViewModel private constructor(
+    application: Application,
+    private val repository: GameProgressRepository
+) : AndroidViewModel(application) {
+    constructor(application: Application) : this(
+        application = application,
+        repository = GameProgressRepository(application.applicationContext)
+    )
+
+    internal constructor(
+        application: Application,
+        dateProvider: () -> String
+    ) : this(
+        application = application,
+        repository = GameProgressRepository(application.applicationContext, dateProvider)
+    )
+
     val soundManager = SoundManager(application.applicationContext)
+    private val launchDateKey: String = repository.currentDateKey()
+    private val initialAquariumFriends: Set<String> = repository.getUnlockedAquariumFriendIds()
+    private val initialHasTodayFriendArrived: Boolean = repository.hasTodayFriendArrived(launchDateKey)
+    private val initialDailyGiftAvailable: Boolean = repository.isDailyGiftAvailable(launchDateKey)
+    private val initialPearlWeekState: PearlWeekState = repository.getPearlWeekState(launchDateKey)
 
     private val _uiState = MutableStateFlow(
         GameUiState(
+            screen = if (repository.isTutorialSeen()) {
+                GameScreenState.Home
+            } else {
+                GameScreenState.Tutorial(fromSettings = false)
+            },
             totalStars = repository.getTotalStars(),
             isMusicEnabled = repository.isMusicEnabled(),
             musicVolume = repository.getMusicVolume(),
@@ -140,6 +188,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             roundNumber = repository.getMathRound(MathLevel.BEGINNER),
             unlockedCharacterIds = repository.getUnlockedCharacterIds(),
             selectedCharacterId = repository.getSelectedCharacterId(),
+            unlockedAquariumFriendIds = initialAquariumFriends,
+            hasTodayFriendArrived = initialHasTodayFriendArrived,
+            isDailyGiftAvailable = initialDailyGiftAvailable,
+            pearlWeekState = initialPearlWeekState,
             mathMediumUnlocked = repository.isMathMediumUnlocked(),
             mathHardUnlocked = repository.isMathHardUnlocked(),
             mathBeginnerRound = repository.getMathRound(MathLevel.BEGINNER),
@@ -164,6 +216,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         soundManager.isMusicEnabled = repository.isMusicEnabled()
     }
 
+    fun playTap() {
+        soundManager.playTap()
+    }
+
     fun markCarouselInteracted() {
         if (!_uiState.value.hasInteractedWithCarousel) {
             _uiState.update { it.copy(hasInteractedWithCarousel = true) }
@@ -177,7 +233,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
         repository.unlockCharacter(character.id)
         repository.setSelectedCharacterId(character.id)
-        soundManager.playVictory()
+        soundManager.playCharacterUnlock()
         _uiState.update {
             it.copy(
                 unlockedCharacterIds = repository.getUnlockedCharacterIds(),
@@ -192,13 +248,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         if (character.id !in unlocked) return
 
         repository.setSelectedCharacterId(character.id)
-        soundManager.playPop()
+        soundManager.playTap()
         _uiState.update {
             it.copy(selectedCharacterId = character.id)
         }
     }
 
     fun selectMode(mode: GameMode) {
+        soundManager.playTap()
         _uiState.update {
             it.copy(
                 selectedMode = mode,
@@ -218,6 +275,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun backToSubjectStep() {
+        soundManager.playTap()
         _uiState.update { it.copy(isSelectingLevel = false) }
     }
 
@@ -229,6 +287,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
         if (!unlocked) return
 
+        soundManager.playTap()
         val savedRound = repository.getMathRound(level)
         _uiState.update {
             it.copy(
@@ -247,6 +306,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
         if (!unlocked) return
 
+        soundManager.playTap()
         val savedRound = repository.getEnglishRound(level)
         _uiState.update {
             it.copy(
@@ -273,6 +333,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun setMusicEnabled(enabled: Boolean) {
         repository.setMusicEnabled(enabled)
         soundManager.isMusicEnabled = enabled
+        soundManager.playTap()
         _uiState.update { state ->
             state.copy(
                 isMusicEnabled = enabled,
@@ -291,6 +352,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun setSfxEnabled(enabled: Boolean) {
         repository.setSoundEffectsEnabled(enabled)
         soundManager.isSfxEnabled = enabled
+        if (enabled) {
+            soundManager.playTap()
+        }
         _uiState.update { state ->
             state.copy(
                 isSfxEnabled = enabled,
@@ -305,6 +369,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         repository.setMuted(newMuted)
         soundManager.isSfxEnabled = newEnabled
         soundManager.isMusicEnabled = newEnabled
+        if (newEnabled) {
+            soundManager.playTap()
+        }
         _uiState.update {
             it.copy(
                 isMusicEnabled = newEnabled,
@@ -323,6 +390,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 totalStars = 0,
                 unlockedCharacterIds = setOf(DiverCatalog.OLLIE.id),
                 selectedCharacterId = DiverCatalog.OLLIE.id,
+                unlockedAquariumFriendIds = emptySet(),
+                hasTodayFriendArrived = false,
+                dailyGiftClaimedMessage = null,
+                pearlWeekState = repository.getPearlWeekState(launchDateKey),
+                pendingPearlPopDayIndex = null,
+                pendingAquariumReveals = emptyList(),
+                isRevealOverlayVisible = false,
+                pendingPostRevealAction = null,
                 currentSavedRound = 1,
                 roundNumber = 1,
                 mathMediumUnlocked = false,
@@ -360,6 +435,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             if (roundInLevel < level.totalRounds) {
                 val nextInLevel = roundInLevel + 1
                 val nextGlobal = MathProgressionCatalog.globalRoundFor(level, nextInLevel)
+                soundManager.playTap()
                 _uiState.update {
                     it.copy(
                         screen = GameScreenState.ZoneTravel(
@@ -374,7 +450,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 val nextLevel = MathProgressionCatalog.nextLevelAfter(level)
                 if (nextLevel != null) {
                     val nextGlobal = MathProgressionCatalog.globalRoundFor(nextLevel, 1)
-                    soundManager.playVictory()
+                    soundManager.playLevelUp()
                     _uiState.update {
                         it.copy(
                             screen = GameScreenState.LevelUp(
@@ -391,7 +467,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                         )
                     }
                 } else {
-                    soundManager.playVictory()
+                    soundManager.playLevelUp()
                     _uiState.update {
                         it.copy(
                             screen = GameScreenState.MathChampion(
@@ -411,6 +487,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             if (roundInLevel < level.totalRounds) {
                 val nextInLevel = roundInLevel + 1
                 val nextGlobal = EnglishProgressionCatalog.globalRoundFor(level, nextInLevel)
+                soundManager.playTap()
                 _uiState.update {
                     it.copy(
                         screen = GameScreenState.ZoneTravel(
@@ -425,7 +502,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 val nextLevel = EnglishProgressionCatalog.nextLevelAfter(level)
                 if (nextLevel != null) {
                     val nextGlobal = EnglishProgressionCatalog.globalRoundFor(nextLevel, 1)
-                    soundManager.playVictory()
+                    soundManager.playLevelUp()
                     _uiState.update {
                         it.copy(
                             screen = GameScreenState.LevelUp(
@@ -442,7 +519,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                         )
                     }
                 } else {
-                    soundManager.playVictory()
+                    soundManager.playLevelUp()
                     _uiState.update {
                         it.copy(
                             screen = GameScreenState.MathChampion(
@@ -459,6 +536,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun proceedFromLevelUp(levelUp: GameScreenState.LevelUp) {
+        soundManager.playTap()
         _uiState.update {
             it.copy(
                 screen = GameScreenState.ZoneTravel(
@@ -473,6 +551,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun replayHardFromChampion() {
+        soundManager.playTap()
         if (_uiState.value.selectedMode == GameMode.MATH) {
             repository.saveMathRound(MathLevel.HARD, 1)
             startMathRound(level = MathLevel.HARD, roundInLevel = 1)
@@ -497,6 +576,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun retryRound() {
+        soundManager.playTap()
         val state = _uiState.value
         if (state.selectedMode == GameMode.MATH) {
             startMathRound(level = state.activeMathLevel, roundInLevel = state.activeRoundInLevel)
@@ -506,12 +586,146 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun openSettings() {
+        soundManager.playTap()
         _uiState.update {
             it.copy(screen = GameScreenState.Settings)
         }
     }
 
+    fun openPrivacyPolicy() {
+        soundManager.playTap()
+        _uiState.update {
+            it.copy(screen = GameScreenState.PrivacyPolicy)
+        }
+    }
+
+    fun openAquarium() {
+        _uiState.update {
+            it.copy(
+                screen = GameScreenState.MyAquarium,
+                unlockedAquariumFriendIds = repository.getUnlockedAquariumFriendIds(),
+                hasTodayFriendArrived = repository.hasTodayFriendArrived(launchDateKey)
+            )
+        }
+    }
+
+    fun claimDailyGift() {
+        if (!_uiState.value.isDailyGiftAvailable) return
+        val claimed = repository.claimDailyGift(launchDateKey)
+        if (!claimed) {
+            _uiState.update { it.copy(isDailyGiftAvailable = false) }
+            return
+        }
+        val updatedStars = repository.getTotalStars()
+        soundManager.playCorrect()
+        _uiState.update {
+            it.copy(
+                totalStars = updatedStars,
+                isDailyGiftAvailable = false,
+                dailyGiftClaimedMessage = "+1 Bonus Star!"
+            )
+        }
+    }
+
+    fun dismissDailyGiftMessage() {
+        if (_uiState.value.dailyGiftClaimedMessage != null) {
+            _uiState.update { it.copy(dailyGiftClaimedMessage = null) }
+        }
+    }
+
+    fun showPendingReveal() {
+        if (_uiState.value.pendingAquariumReveals.isNotEmpty() && !_uiState.value.isRevealOverlayVisible) {
+            _uiState.update { it.copy(isRevealOverlayVisible = true) }
+        }
+    }
+
+    fun onResultActionWithReveal(action: PostRevealAction) {
+        if (_uiState.value.pendingAquariumReveals.isNotEmpty()) {
+            _uiState.update {
+                it.copy(
+                    isRevealOverlayVisible = true,
+                    pendingPostRevealAction = action
+                )
+            }
+        } else {
+            executePostRevealAction(action)
+        }
+    }
+
+    fun dismissCurrentReveal() {
+        val current = _uiState.value
+        val remaining = current.pendingAquariumReveals.drop(1)
+        if (remaining.isNotEmpty()) {
+            _uiState.update {
+                it.copy(
+                    pendingAquariumReveals = remaining,
+                    isRevealOverlayVisible = true
+                )
+            }
+            return
+        }
+        val actionToRun = current.pendingPostRevealAction
+        _uiState.update {
+            it.copy(
+                pendingAquariumReveals = emptyList(),
+                isRevealOverlayVisible = false,
+                pendingPostRevealAction = null
+            )
+        }
+        if (actionToRun != null) {
+            executePostRevealAction(actionToRun)
+        }
+    }
+
+    fun openAquariumFromReveal() {
+        _uiState.update {
+            it.copy(
+                pendingAquariumReveals = emptyList(),
+                isRevealOverlayVisible = false,
+                pendingPostRevealAction = null,
+                screen = GameScreenState.MyAquarium,
+                unlockedAquariumFriendIds = repository.getUnlockedAquariumFriendIds(),
+                hasTodayFriendArrived = repository.hasTodayFriendArrived(launchDateKey)
+            )
+        }
+    }
+
+    fun onPearlPopAnimationFinished() {
+        if (_uiState.value.pendingPearlPopDayIndex != null) {
+            _uiState.update { it.copy(pendingPearlPopDayIndex = null) }
+        }
+    }
+
+    private fun executePostRevealAction(action: PostRevealAction) {
+        when (action) {
+            PostRevealAction.HOME -> returnToHome()
+            PostRevealAction.NEXT_ROUND -> nextRound()
+            PostRevealAction.RETRY -> retryRound()
+        }
+    }
+
+    fun openTutorialFromSettings() {
+        _uiState.update {
+            it.copy(screen = GameScreenState.Tutorial(fromSettings = true))
+        }
+    }
+
+    fun completeTutorial() {
+        repository.setTutorialSeen(true)
+        val returnToSettings = (_uiState.value.screen as? GameScreenState.Tutorial)?.fromSettings == true
+        _uiState.update {
+            it.copy(
+                screen = if (returnToSettings) GameScreenState.Settings else GameScreenState.Home
+            )
+        }
+    }
+
     fun returnToHome() {
+        if (_uiState.value.screen != GameScreenState.Home &&
+            _uiState.value.screen != GameScreenState.MyAquarium
+        ) {
+            soundManager.playTap()
+        }
         timerJob?.cancel()
         actionJob?.cancel()
         swimUpCompletion?.cancel()
@@ -521,6 +735,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 screen = GameScreenState.Home,
                 isSelectingLevel = false,
                 totalStars = repository.getTotalStars(),
+                unlockedAquariumFriendIds = repository.getUnlockedAquariumFriendIds(),
+                hasTodayFriendArrived = repository.hasTodayFriendArrived(launchDateKey),
+                pearlWeekState = repository.getPearlWeekState(launchDateKey),
+                pendingAquariumReveals = emptyList(),
+                isRevealOverlayVisible = false,
+                pendingPostRevealAction = null,
                 mathMediumUnlocked = repository.isMathMediumUnlocked(),
                 mathHardUnlocked = repository.isMathHardUnlocked(),
                 mathBeginnerRound = repository.getMathRound(MathLevel.BEGINNER),
@@ -537,7 +757,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 isProcessingAnswer = false,
                 isQuestionAppearing = false,
                 isCharacterSwimmingIn = false,
-                isRoundWinSwimmingUp = false
+                isRoundWinSwimmingUp = false,
+                isHintPopupVisible = false
             )
         }
     }
@@ -551,15 +772,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val globalRound = MathProgressionCatalog.globalRoundFor(level, safeRound)
         repository.saveMathRound(level, safeRound)
 
-        val roundSeconds = MathProgressionCatalog.timerSecondsFor(level, safeRound)
-        val roundDurationMs = roundSeconds * 1000L
-
         MathQuestionGenerator.resetRoundHistory()
         val firstQuestion = MathQuestionGenerator.generateQuestion(
             level = level,
             roundInLevel = safeRound,
             questionIndexInRound = 0
         )
+
+        val roundSeconds = MathProgressionCatalog.timerSecondsForQuestion(level, safeRound, firstQuestion)
+        val roundDurationMs = roundSeconds * 1000L
 
         _uiState.update {
             it.copy(
@@ -582,6 +803,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 isQuestionAppearing = true,
                 isCharacterSwimmingIn = true,
                 isRoundWinSwimmingUp = false,
+                isHintPopupVisible = false,
                 roundSessionId = it.roundSessionId + 1L,
                 questionSequenceId = it.questionSequenceId + 1L,
                 mathMediumUnlocked = repository.isMathMediumUnlocked(),
@@ -636,6 +858,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 isQuestionAppearing = true,
                 isCharacterSwimmingIn = true,
                 isRoundWinSwimmingUp = false,
+                isHintPopupVisible = false,
                 roundSessionId = it.roundSessionId + 1L,
                 questionSequenceId = it.questionSequenceId + 1L,
                 englishMediumUnlocked = repository.isEnglishMediumUnlocked(),
@@ -717,6 +940,28 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun onHintButtonClicked() {
+        val state = _uiState.value
+        if (state.screen != GameScreenState.Playing ||
+            state.isProcessingAnswer ||
+            state.isCharacterSwimmingIn ||
+            state.isRoundWinSwimmingUp ||
+            state.learningHelp != null
+        ) return
+        val clue = state.currentQuestion?.clue?.trim().orEmpty()
+        if (clue.isEmpty()) return
+
+        _uiState.update {
+            if (it.isHintPopupVisible) it else it.copy(isHintPopupVisible = true)
+        }
+    }
+
+    fun dismissHintPopup() {
+        _uiState.update {
+            if (it.isHintPopupVisible) it.copy(isHintPopupVisible = false) else it
+        }
+    }
+
     fun onAnswerClicked(optionIndex: Int) {
         val state = _uiState.value
         if (state.isProcessingAnswer ||
@@ -725,6 +970,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             state.screen != GameScreenState.Playing
         ) return
         val question = state.currentQuestion ?: return
+
+        if (state.isHintPopupVisible) {
+            _uiState.update { it.copy(isHintPopupVisible = false) }
+        }
 
         if (optionIndex == question.correctIndex) {
             handleCorrectAnswer(optionIndex)
@@ -737,7 +986,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         actionJob?.cancel()
         actionJob = viewModelScope.launch {
             _uiState.update { it.copy(isProcessingAnswer = true) }
-            soundManager.playPop()
             soundManager.playCorrect()
 
             // 1. Pop bubble & animate diver upward one step
@@ -786,8 +1034,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     mistakes <= 2 -> 2
                     else -> 1
                 }
-                repository.addStars(stars)
-                soundManager.playVictory()
+                val updatedStars = repository.addStars(stars)
+                val rewards = repository.recordRoundCompletedRewards(launchDateKey)
+                val reveals = buildRevealEvents(rewards)
+                soundManager.playRoundWin()
+                if (rewards.pearlWeekResult.newlyUnlockedPearlCrownFish) {
+                    soundManager.playCharacterUnlock()
+                }
 
                 if (state.selectedMode == GameMode.MATH) {
                     val level = state.activeMathLevel
@@ -817,7 +1070,18 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     _uiState.update {
                         it.copy(
                             screen = GameScreenState.RoundComplete(stats),
-                            totalStars = repository.getTotalStars(),
+                            totalStars = updatedStars,
+                            unlockedAquariumFriendIds = rewards.unlockedFriendIds,
+                            hasTodayFriendArrived = rewards.hasTodayFriendArrived,
+                            pearlWeekState = rewards.pearlWeekResult.state,
+                            pendingPearlPopDayIndex = if (rewards.pearlWeekResult.pearlAddedToday) {
+                                rewards.pearlWeekResult.state.todayDayIndex
+                            } else {
+                                it.pendingPearlPopDayIndex
+                            },
+                            pendingAquariumReveals = reveals,
+                            isRevealOverlayVisible = false,
+                            pendingPostRevealAction = null,
                             mathMediumUnlocked = repository.isMathMediumUnlocked(),
                             mathHardUnlocked = repository.isMathHardUnlocked(),
                             mathBeginnerRound = repository.getMathRound(MathLevel.BEGINNER),
@@ -856,7 +1120,18 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     _uiState.update {
                         it.copy(
                             screen = GameScreenState.RoundComplete(stats),
-                            totalStars = repository.getTotalStars(),
+                            totalStars = updatedStars,
+                            unlockedAquariumFriendIds = rewards.unlockedFriendIds,
+                            hasTodayFriendArrived = rewards.hasTodayFriendArrived,
+                            pearlWeekState = rewards.pearlWeekResult.state,
+                            pendingPearlPopDayIndex = if (rewards.pearlWeekResult.pearlAddedToday) {
+                                rewards.pearlWeekResult.state.todayDayIndex
+                            } else {
+                                it.pendingPearlPopDayIndex
+                            },
+                            pendingAquariumReveals = reveals,
+                            isRevealOverlayVisible = false,
+                            pendingPostRevealAction = null,
                             englishMediumUnlocked = repository.isEnglishMediumUnlocked(),
                             englishHardUnlocked = repository.isEnglishHardUnlocked(),
                             englishBeginnerRound = repository.getEnglishRound(EnglishLevel.BEGINNER),
@@ -880,7 +1155,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                             question = nextQ
                         ) * 1000L
                     } else {
-                        it.timerTotalMs
+                        MathProgressionCatalog.timerSecondsForQuestion(
+                            level = it.activeMathLevel,
+                            roundInLevel = it.activeRoundInLevel,
+                            question = nextQ
+                        ) * 1000L
                     }
                     it.copy(
                         currentQuestion = nextQ,
@@ -892,6 +1171,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                         isQuestionAppearing = true,
                         feedbackMessage = null,
                         learningHelp = null,
+                        isHintPopupVisible = false,
                         questionSequenceId = it.questionSequenceId + 1L
                     )
                 }
@@ -901,7 +1181,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun handleWrongAnswer(optionIndex: Int) {
         val currentState = _uiState.value
-        val question = currentState.currentQuestion ?: return
+        currentState.currentQuestion ?: return
         actionJob?.cancel()
         actionJob = viewModelScope.launch {
             _uiState.update { it.copy(isProcessingAnswer = true) }
@@ -909,15 +1189,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
             val newLives = currentState.lives - 1
             val newMistakes = currentState.mistakesThisRound + 1
-            val correctIdx = question.correctIndex
-            val help = LearningHelpFormatter.createHelp(question, currentState.selectedMode)
+            val help = LearningHelpFormatter.createHelp()
 
             val updatedBubbles = currentState.bubbleStates.indices.map { i ->
-                when (i) {
-                    correctIdx -> BubbleState.CORRECT_GLOW
-                    optionIndex -> BubbleState.WRONG_WOBBLE
-                    else -> BubbleState.DISABLED
-                }
+                if (i == optionIndex) BubbleState.WRONG_WOBBLE else BubbleState.DISABLED
             }
 
             _uiState.update {
@@ -945,21 +1220,23 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private fun handleTimeout() {
         val currentState = _uiState.value
         if (currentState.screen != GameScreenState.Playing || currentState.isProcessingAnswer) return
-        val question = currentState.currentQuestion ?: return
+        currentState.currentQuestion ?: return
 
         actionJob?.cancel()
         actionJob = viewModelScope.launch {
-            _uiState.update { it.copy(isProcessingAnswer = true) }
+            _uiState.update {
+                it.copy(
+                    isProcessingAnswer = true,
+                    isHintPopupVisible = false
+                )
+            }
             soundManager.playWrong()
 
             val newLives = currentState.lives - 1
             val newMistakes = currentState.mistakesThisRound + 1
-            val correctIdx = question.correctIndex
-            val help = LearningHelpFormatter.createHelp(question, currentState.selectedMode)
+            val help = LearningHelpFormatter.createHelp()
 
-            val updatedBubbles = currentState.bubbleStates.indices.map { i ->
-                if (i == correctIdx) BubbleState.CORRECT_GLOW else BubbleState.DISABLED
-            }
+            val updatedBubbles = List(currentState.bubbleStates.size) { BubbleState.DISABLED }
 
             _uiState.update {
                 it.copy(
@@ -994,9 +1271,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     question = nextQ
                 ) * 1000L
             } else {
-                MathProgressionCatalog.timerSecondsFor(
+                MathProgressionCatalog.timerSecondsForQuestion(
                     level = it.activeMathLevel,
-                    roundInLevel = it.activeRoundInLevel
+                    roundInLevel = it.activeRoundInLevel,
+                    question = nextQ
                 ) * 1000L
             }
             it.copy(
@@ -1009,6 +1287,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 isQuestionAppearing = true,
                 feedbackMessage = null,
                 learningHelp = null,
+                isHintPopupVisible = false,
                 questionSequenceId = it.questionSequenceId + 1L
             )
         }
@@ -1017,17 +1296,68 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun handleGameOver() {
         timerJob?.cancel()
+        val rewards = repository.recordRoundCompletedRewards(launchDateKey)
+        val reveals = buildRevealEvents(rewards)
+        if (rewards.pearlWeekResult.newlyUnlockedPearlCrownFish) {
+            soundManager.playCharacterUnlock()
+        }
         _uiState.update {
             it.copy(
                 screen = GameScreenState.GameOver,
+                pearlWeekState = rewards.pearlWeekResult.state,
+                unlockedAquariumFriendIds = rewards.unlockedFriendIds,
+                hasTodayFriendArrived = rewards.hasTodayFriendArrived,
+                pendingPearlPopDayIndex = if (rewards.pearlWeekResult.pearlAddedToday) {
+                    rewards.pearlWeekResult.state.todayDayIndex
+                } else {
+                    it.pendingPearlPopDayIndex
+                },
+                pendingAquariumReveals = reveals,
+                isRevealOverlayVisible = false,
+                pendingPostRevealAction = null,
                 diverAnimation = DiverAnimationState.FALL_DOWN,
                 isProcessingAnswer = false,
                 isQuestionAppearing = false,
                 isCharacterSwimmingIn = false,
                 isRoundWinSwimmingUp = false,
                 feedbackMessage = null,
-                learningHelp = null
+                learningHelp = null,
+                isHintPopupVisible = false
             )
+        }
+    }
+
+    private fun buildRevealEvents(rewards: RoundRewardsResult): List<AquariumRevealEvent> {
+        return buildList {
+            if (rewards.newlyUnlockedDailyFriend != null) {
+                add(
+                    AquariumRevealEvent(
+                        friend = rewards.newlyUnlockedDailyFriend,
+                        isAquariumFull = rewards.showAquariumFullOnce,
+                        isPearlCrownCelebration = false
+                    )
+                )
+            } else if (rewards.showAquariumFullOnce) {
+                AquariumCatalog.dailyFriends.lastOrNull()?.let { friend ->
+                    add(
+                        AquariumRevealEvent(
+                            friend = friend,
+                            isAquariumFull = true,
+                            isPearlCrownCelebration = false,
+                            showFullOnlyMessage = true
+                        )
+                    )
+                }
+            }
+            if (rewards.pearlWeekResult.newlyUnlockedPearlCrownFish) {
+                add(
+                    AquariumRevealEvent(
+                        friend = AquariumCatalog.pearlCrownFish,
+                        isAquariumFull = false,
+                        isPearlCrownCelebration = true
+                    )
+                )
+            }
         }
     }
 

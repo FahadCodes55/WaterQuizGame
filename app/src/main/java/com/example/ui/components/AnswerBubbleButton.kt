@@ -3,10 +3,7 @@ package com.example.ui.components
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -19,15 +16,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -40,7 +32,6 @@ import kotlin.math.sin
 enum class BubbleState {
     DEFAULT,
     CORRECT_POPPING,
-    CORRECT_GLOW,
     WRONG_WOBBLE,
     DISABLED
 }
@@ -57,31 +48,14 @@ fun AnswerBubbleButton(
     val popScale = remember { Animatable(1f) }
     val popAlpha = remember { Animatable(1f) }
     val shakeAnim = remember { Animatable(0f) }
-    val glowPulse = remember { Animatable(0f) }
 
     LaunchedEffect(bubbleState) {
         when (bubbleState) {
             BubbleState.CORRECT_POPPING -> {
-                glowPulse.snapTo(0f)
                 popScale.animateTo(1.35f, tween(260, easing = FastOutSlowInEasing))
                 popAlpha.animateTo(0f, tween(160, easing = LinearEasing))
             }
-            BubbleState.CORRECT_GLOW -> {
-                popScale.snapTo(1f)
-                popAlpha.snapTo(1f)
-                shakeAnim.snapTo(0f)
-                popScale.animateTo(1.08f, tween(220, easing = FastOutSlowInEasing))
-                glowPulse.snapTo(0f)
-                glowPulse.animateTo(
-                    targetValue = 1f,
-                    animationSpec = infiniteRepeatable(
-                        animation = tween(durationMillis = 650, easing = FastOutSlowInEasing),
-                        repeatMode = RepeatMode.Reverse
-                    )
-                )
-            }
             BubbleState.WRONG_WOBBLE -> {
-                glowPulse.snapTo(0f)
                 shakeAnim.snapTo(0f)
                 shakeAnim.animateTo(1f, tween(400, easing = LinearEasing))
                 shakeAnim.snapTo(0f)
@@ -90,7 +64,6 @@ fun AnswerBubbleButton(
                 popScale.snapTo(1f)
                 popAlpha.snapTo(1f)
                 shakeAnim.snapTo(0f)
-                glowPulse.snapTo(0f)
             }
         }
     }
@@ -106,11 +79,6 @@ fun AnswerBubbleButton(
                 alpha = popAlpha.value
                 translationX = shakeX
             }
-            .semantics {
-                if (bubbleState == BubbleState.CORRECT_GLOW) {
-                    stateDescription = "Correct answer highlighted"
-                }
-            }
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -120,37 +88,6 @@ fun AnswerBubbleButton(
             .testTag(tag),
         contentAlignment = Alignment.Center
     ) {
-        if (bubbleState == BubbleState.CORRECT_GLOW) {
-            val pulse = glowPulse.value
-            Canvas(
-                modifier = Modifier
-                    .size(size + 26.dp)
-                    .testTag("correct_answer_glow")
-            ) {
-                val r = this.size.minDimension / 2f
-                val center = Offset(this.size.width / 2f, this.size.height / 2f)
-                val glowAlpha = 0.70f + 0.25f * pulse
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            Color(0xFFFFF176).copy(alpha = glowAlpha),
-                            Color(0xFF69F0AE).copy(alpha = glowAlpha * 0.65f),
-                            Color.Transparent
-                        ),
-                        center = center,
-                        radius = r
-                    ),
-                    radius = r,
-                    center = center
-                )
-                drawCircle(
-                    color = Color(0xFFFFD54F).copy(alpha = 0.9f),
-                    radius = (size.toPx() / 2f) + 2.dp.toPx(),
-                    center = center,
-                    style = Stroke(width = 3.5.dp.toPx())
-                )
-            }
-        }
 
         // 1. Bubble Image as the background shape
         Image(

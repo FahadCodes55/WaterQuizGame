@@ -153,6 +153,7 @@ class SeaVideoPlayerTest {
     @Test
     fun sharedPlayerCreatedOnlyOnceAcrossScreensAndReleasedOnDispose() {
         val context = appContext()
+        GameProgressRepository(context).setTutorialSeen(true)
         var createCount = 0
         lateinit var fakeHandle: FakeVideoPlayerHandle
         lateinit var controller: SeaVideoPlayerController
@@ -293,6 +294,7 @@ class SeaVideoPlayerTest {
     @Test
     fun musicSwitchControlsOnlyMusicWhileVideoStaysSilentAndSfxSeparate() {
         val context = appContext()
+        GameProgressRepository(context).setTutorialSeen(true)
         lateinit var fakeHandle: FakeVideoPlayerHandle
         lateinit var controller: SeaVideoPlayerController
         val viewModel = GameViewModel(context)

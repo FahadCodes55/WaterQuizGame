@@ -31,6 +31,12 @@ internal object MathQuestionHelpers {
         else -> 2
     }
 
+    fun tierForHardQuestion(questionIndexInRound: Int): Int = when (questionIndexInRound) {
+        in 0..1 -> 0
+        in 2..4 -> 1
+        else -> 2
+    }
+
     fun ordinalText(position: Int): String = when (position) {
         1 -> "1st"
         2 -> "2nd"
@@ -55,6 +61,9 @@ internal object MathQuestionHelpers {
         allowNegative: Boolean = false,
         questionType: QuestionType = QuestionType.TEXT_ONLY,
         visual: QuestionVisual? = null,
+        hint: String = "",
+        clue: String = "",
+        extraTimerSeconds: Int = 0,
         random: Random = Random.Default
     ): Question {
         val safeMin = if (allowNegative) minVal else minVal.coerceAtLeast(0)
@@ -101,8 +110,11 @@ internal object MathQuestionHelpers {
             prompt = prompt,
             options = options.map { it.toString() },
             correctIndex = options.indexOf(correctVal),
+            hint = hint,
+            clue = clue,
             questionType = questionType,
-            visual = visual
+            visual = visual,
+            extraTimerSeconds = extraTimerSeconds
         )
     }
 
@@ -112,6 +124,9 @@ internal object MathQuestionHelpers {
         distractorPool: List<String>,
         questionType: QuestionType = QuestionType.TEXT_ONLY,
         visual: QuestionVisual? = null,
+        hint: String = "",
+        clue: String = "",
+        extraTimerSeconds: Int = 0,
         random: Random = Random.Default
     ): Question {
         val uniqueDistractors = distractorPool
@@ -126,8 +141,11 @@ internal object MathQuestionHelpers {
             prompt = prompt,
             options = options,
             correctIndex = options.indexOf(correctOption),
+            hint = hint,
+            clue = clue,
             questionType = questionType,
-            visual = visual
+            visual = visual,
+            extraTimerSeconds = extraTimerSeconds
         )
     }
 }

@@ -49,6 +49,7 @@ internal object MathMediumQuestions {
                     preferredDistractors = distractors,
                     questionType = QuestionType.PLACE_VALUE_CHART,
                     visual = QuestionVisual.PlaceValueChart(th, h, t, u),
+                    clue = "Count beads in each column: Th, H, T, then U.",
                     random = random
                 )
             }
@@ -80,6 +81,7 @@ internal object MathMediumQuestions {
                                 num + 100,
                                 (num - 10).coerceAtLeast(1000)
                             ),
+                            clue = "Put thousands, hundreds, tens, and ones together.",
                             random = random
                         )
                     }
@@ -98,6 +100,7 @@ internal object MathMediumQuestions {
                             prompt = "Expanded form of $num?",
                             correctOption = correct,
                             distractorPool = listOf(w1, w2, w3, w4),
+                            clue = "Split $num into thousands, hundreds, tens, and ones.",
                             random = random
                         )
                     }
@@ -115,6 +118,7 @@ internal object MathMediumQuestions {
                                 th * 1000 + h * 10 + u,
                                 num + 100
                             ),
+                            clue = "Match each word part to its place value digit.",
                             random = random
                         )
                     }
@@ -135,6 +139,7 @@ internal object MathMediumQuestions {
                         minVal = 1,
                         maxVal = 9999,
                         preferredDistractors = listOf(d, d * 10, d * 100, d * 1000),
+                        clue = "Check which place column digit $d sits in.",
                         random = random
                     )
                 } else {
@@ -154,6 +159,11 @@ internal object MathMediumQuestions {
                             (ans - 10).coerceAtLeast(100),
                             ans + 100
                         ),
+                        clue = if (isMore) {
+                            "Add $step to the matching place digit in $base."
+                        } else {
+                            "Take $step away from the matching place in $base."
+                        },
                         random = random
                     )
                 }
@@ -184,6 +194,11 @@ internal object MathMediumQuestions {
                             swapMidSmallest,
                             swapEndSmallest
                         ),
+                        clue = if (askLargest) {
+                            "Put the biggest digit first and work down."
+                        } else {
+                            "Put the tiniest digit first and build upwards."
+                        },
                         random = random
                     )
                 } else {
@@ -195,6 +210,7 @@ internal object MathMediumQuestions {
                         prompt = "Order smallest to largest:",
                         correctOption = "$a, $b, $c",
                         distractorPool = listOf("$c, $b, $a", "$b, $a, $c", "$a, $c, $b"),
+                        clue = "Compare the thousands digit first, then hundreds.",
                         random = random
                     )
                 }
@@ -220,6 +236,7 @@ internal object MathMediumQuestions {
                     minVal = 1000,
                     maxVal = 9999,
                     preferredDistractors = listOf(failLow, failHigh, failUnits),
+                    clue = "Check every clue one by one to rule out wrong picks.",
                     random = random
                 )
             }
@@ -247,6 +264,7 @@ internal object MathMediumQuestions {
                                 minVal = 10,
                                 maxVal = 100_000,
                                 preferredDistractors = listOf(n * (if (mult == 10) 100 else 10), n + mult, ans + 10),
+                                clue = "Shift the digits of $n left for × $mult.",
                                 random = random
                             )
                         } else {
@@ -257,6 +275,7 @@ internal object MathMediumQuestions {
                                 minVal = 1,
                                 maxVal = 5000,
                                 preferredDistractors = listOf(dividend / (if (mult == 10) 100 else 10).coerceAtLeast(1), n * 10, n + 10),
+                                clue = "Shift the digits of $dividend right for ÷ $mult.",
                                 random = random
                             )
                         }
@@ -273,6 +292,7 @@ internal object MathMediumQuestions {
                                 minVal = 10,
                                 maxVal = 20_000,
                                 preferredDistractors = listOf(quotient * (if (mult == 10) 100 else 10), quotient + mult, total + mult),
+                                clue = "Use the opposite: multiply $quotient by $mult.",
                                 random = random
                             )
                         } else {
@@ -280,6 +300,7 @@ internal object MathMediumQuestions {
                                 prompt = "$quotient × ? = $total",
                                 correctOption = "$mult",
                                 distractorPool = listOf(if (mult == 10) "100" else "10", "1000", "1", "20"),
+                                clue = "Count how many places the digits of $quotient moved.",
                                 random = random
                             )
                         }
@@ -296,6 +317,7 @@ internal object MathMediumQuestions {
                             prompt = "Which turns $start into $end?",
                             correctOption = correct,
                             distractorPool = listOf("× 10", "× 100", "÷ 10", "÷ 100"),
+                            clue = "Check if it got bigger or smaller, and by how many places.",
                             random = random
                         )
                     }
@@ -318,6 +340,7 @@ internal object MathMediumQuestions {
                             minVal = 6,
                             maxVal = 80,
                             preferredDistractors = listOf(sum + 10, (sum - 10).coerceAtLeast(1), sum + 1, sum - 1),
+                            clue = "Spot two numbers that make a tidy ten first.",
                             random = random
                         )
                     } else {
@@ -333,6 +356,7 @@ internal object MathMediumQuestions {
                             minVal = 8,
                             maxVal = 40,
                             preferredDistractors = listOf(18, 22, 19, 21, 30),
+                            clue = "Pair up numbers that add to ten first.",
                             random = random
                         )
                     }
@@ -347,6 +371,7 @@ internal object MathMediumQuestions {
                         minVal = 50,
                         maxVal = 1000,
                         preferredDistractors = listOf(sum - 10, sum + 10, sum - 100, sum + 1),
+                        clue = "Add ones first, then tens, then hundreds.",
                         random = random
                     )
                 }
@@ -376,6 +401,7 @@ internal object MathMediumQuestions {
                         jumpFrom = low,
                         jumpTo = high
                     ),
+                    clue = "Count the jumps from $low up to $high.",
                     random = random
                 )
             }
@@ -386,12 +412,18 @@ internal object MathMediumQuestions {
                 val target = a + missing
                 val prompt = if (random.nextBoolean()) "$a + ? = $target" else "? - $missing = $a"
                 val ans = if (prompt.startsWith("?")) target else missing
+                val clue = if (prompt.startsWith("?")) {
+                    "Add $a and $missing together to find the start."
+                } else {
+                    "Find the gap between $a and $target."
+                }
                 MathQuestionHelpers.buildNumericQuestion(
                     prompt = prompt,
                     correctVal = ans,
                     minVal = 1,
                     maxVal = 200,
                     preferredDistractors = listOf(ans + 10, (ans - 10).coerceAtLeast(1), ans + 1, abs(target - missing)),
+                    clue = clue,
                     random = random
                 )
             }
@@ -412,6 +444,7 @@ internal object MathMediumQuestions {
                         preferredDistractors = listOf(total - 10, total + 10, abs(a - b), total + 1),
                         questionType = QuestionType.PICTURE_SINGLE,
                         visual = QuestionVisual.SingleEmoji(item.emoji),
+                        clue = "Put $a and $b together by adding.",
                         random = random
                     )
                 } else {
@@ -426,6 +459,7 @@ internal object MathMediumQuestions {
                         preferredDistractors = listOf(left + 10, (left - 10).coerceAtLeast(1), start + gave, left + 1),
                         questionType = QuestionType.PICTURE_SINGLE,
                         visual = QuestionVisual.SingleEmoji(item.emoji),
+                        clue = "Subtract $gave from $start to see what stays.",
                         random = random
                     )
                 }
@@ -454,6 +488,7 @@ internal object MathMediumQuestions {
                         minVal = 4,
                         maxVal = 120,
                         preferredDistractors = listOf(product + table, (product - table).coerceAtLeast(2), table + other, product + 1),
+                        clue = "Count $table equal groups of $other.",
                         random = random
                     )
                 } else {
@@ -463,6 +498,7 @@ internal object MathMediumQuestions {
                         minVal = 1,
                         maxVal = 20,
                         preferredDistractors = listOf(other + 1, (other - 1).coerceAtLeast(1), table, other + 2),
+                        clue = "Use the matching times fact in reverse.",
                         random = random
                     )
                 }
@@ -480,6 +516,7 @@ internal object MathMediumQuestions {
                     preferredDistractors = listOf(total + cols, (total - cols).coerceAtLeast(2), rows + cols, total + 1),
                     questionType = QuestionType.DOT_ARRAY,
                     visual = QuestionVisual.DotArray(rows = rows, cols = cols),
+                    clue = "Multiply the rows by the dots in each row.",
                     random = random
                 )
             }
@@ -502,6 +539,7 @@ internal object MathMediumQuestions {
                     distractorPool = wrongCandidates,
                     questionType = QuestionType.DOT_ARRAY,
                     visual = QuestionVisual.DotArray(rows = rows, cols = cols),
+                    clue = "Multiply the rows by the columns to find all dots.",
                     random = random
                 )
             }
@@ -519,6 +557,7 @@ internal object MathMediumQuestions {
                         preferredDistractors = listOf(product + table, (product - table).coerceAtLeast(2), table + other, product + 2),
                         questionType = QuestionType.PICTURE_SINGLE,
                         visual = QuestionVisual.SingleEmoji(item.emoji),
+                        clue = "Multiply $table bags by $other in each bag.",
                         random = random
                     )
                 } else {
@@ -530,6 +569,7 @@ internal object MathMediumQuestions {
                         preferredDistractors = listOf(other + 1, (other - 1).coerceAtLeast(1), table, other + 2),
                         questionType = QuestionType.PICTURE_SINGLE,
                         visual = QuestionVisual.SingleEmoji(item.emoji),
+                        clue = "Share $product evenly across the $table bags.",
                         random = random
                     )
                 }
@@ -550,10 +590,16 @@ internal object MathMediumQuestions {
                         Triple("Thickness of a coin?", "mm", listOf("cm", "m", "l"))
                     )
                     val (prompt, ans, dist) = items.random(random)
+                    val clue = when (ans) {
+                        "mm" -> "Think of the tiniest mark on a ruler."
+                        "cm" -> "Use the everyday ruler unit for small objects."
+                        else -> "Pick the big length unit used for huge animals."
+                    }
                     MathQuestionHelpers.buildStringQuestion(
                         prompt = "Best unit: $prompt",
                         correctOption = ans,
                         distractorPool = dist,
+                        clue = clue,
                         random = random
                     )
                 } else {
@@ -567,6 +613,7 @@ internal object MathMediumQuestions {
                                 minVal = 100,
                                 maxVal = 10_000,
                                 preferredDistractors = listOf(m * 10, m * 1000, cm + 100),
+                                clue = "Each metre equals one hundred centimetres.",
                                 random = random
                             )
                         }
@@ -579,6 +626,7 @@ internal object MathMediumQuestions {
                                 minVal = 1,
                                 maxVal = 100,
                                 preferredDistractors = listOf(m * 10, (cm / 1000).coerceAtLeast(1), m + 10),
+                                clue = "Every hundred centimetres makes one metre.",
                                 random = random
                             )
                         }
@@ -591,6 +639,7 @@ internal object MathMediumQuestions {
                                 minVal = 10,
                                 maxVal = 500,
                                 preferredDistractors = listOf(cm * 100, mm + 10, (mm - 10).coerceAtLeast(10)),
+                                clue = "Each centimetre has ten tiny millimetres.",
                                 random = random
                             )
                         }
@@ -603,6 +652,7 @@ internal object MathMediumQuestions {
                                 minVal = 100,
                                 maxVal = 12_000,
                                 preferredDistractors = listOf(m * 100, m * 10, mm + 1000),
+                                clue = "Each metre holds one thousand millimetres.",
                                 random = random
                             )
                         }
@@ -624,6 +674,7 @@ internal object MathMediumQuestions {
                         ),
                         questionType = QuestionType.SCALE_DIAL,
                         visual = QuestionVisual.ScaleDial(value = valueG, maxVal = 1000, majorStep = 100, unit = "g"),
+                        clue = "Check the big marks first, then halfway ticks.",
                         random = random
                     )
                 } else {
@@ -639,6 +690,7 @@ internal object MathMediumQuestions {
                         ),
                         questionType = QuestionType.SCALE_DIAL,
                         visual = QuestionVisual.ScaleDial(value = valueKg, maxVal = 10, majorStep = 1, unit = "kg"),
+                        clue = "Follow the pointer around the dial carefully.",
                         random = random
                     )
                 }
@@ -660,6 +712,7 @@ internal object MathMediumQuestions {
                             "$mStr, $lStr, $hStr",
                             "$lStr, $hStr, $mStr"
                         ),
+                        clue = "Change kilograms into grams first to compare.",
                         random = random
                     )
                 } else {
@@ -676,6 +729,7 @@ internal object MathMediumQuestions {
                             "${total + 100} g",
                             "${total + 25} g"
                         ),
+                        clue = "Add two easy masses first, then add the last one.",
                         random = random
                     )
                 }
@@ -702,6 +756,7 @@ internal object MathMediumQuestions {
                         ),
                         questionType = QuestionType.CLOCK_FACE,
                         visual = QuestionVisual.ClockFace(hour = hour, minute = minute, showMinuteHand = false),
+                        clue = "See where the short hour hand sits around the clock.",
                         random = random
                     )
                 } else {
@@ -716,6 +771,7 @@ internal object MathMediumQuestions {
                         distractorPool = listOf("$hour:$wrongMin1", "$nextHour:$minStr", "$hour:$wrongMin2"),
                         questionType = QuestionType.CLOCK_FACE,
                         visual = QuestionVisual.ClockFace(hour = hour, minute = minute, showMinuteHand = true),
+                        clue = "Read the short hand, then count fives for minutes.",
                         random = random
                     )
                 }
@@ -733,6 +789,7 @@ internal object MathMediumQuestions {
                         minVal = 1,
                         maxVal = 14,
                         preferredDistractors = listOf(hoursBetween + 1, (hoursBetween - 1).coerceAtLeast(1), abs(startAm - endPm), hoursBetween + 2),
+                        clue = "Count from $startAm am up to noon, then add $endPm.",
                         random = random
                     )
                 } else {
@@ -745,6 +802,7 @@ internal object MathMediumQuestions {
                             "$endPm am",
                             "${endPm + 2} pm"
                         ),
+                        clue = "Count $hoursBetween hours forward past noon.",
                         random = random
                     )
                 }
@@ -770,6 +828,7 @@ internal object MathMediumQuestions {
                     preferredDistractors = listOf(correct + 1, (correct - 1).coerceAtLeast(1), correct + 5, (correct - 2).coerceAtLeast(1)),
                     questionType = QuestionType.TALLY_CHART,
                     visual = QuestionVisual.TallyChart(rows),
+                    clue = "Count each crossed bundle first, then extra marks.",
                     random = random
                 )
             }
@@ -787,6 +846,7 @@ internal object MathMediumQuestions {
                         distractorPool = picked.filterIndexed { i, _ -> i != bestIdx }.map { it.plural },
                         questionType = QuestionType.BAR_CHART,
                         visual = QuestionVisual.BarChart(rows, scaleStep = 2),
+                        clue = "Compare the bar heights against the number scale.",
                         random = random
                     )
                 } else {
@@ -801,6 +861,7 @@ internal object MathMediumQuestions {
                         preferredDistractors = listOf(diff + 1, (diff - 1).coerceAtLeast(1), counts[maxIdx] + counts[minIdx], counts[maxIdx]),
                         questionType = QuestionType.BAR_CHART,
                         visual = QuestionVisual.BarChart(rows, scaleStep = 2),
+                        clue = "Read both bar heights on the scale, then subtract.",
                         random = random
                     )
                 }
@@ -822,6 +883,7 @@ internal object MathMediumQuestions {
                     preferredDistractors = listOf(ans + 1, (ans - 1).coerceAtLeast(1), ans / 2 + 1, ans * 2),
                     questionType = QuestionType.PICTOGRAM,
                     visual = QuestionVisual.Pictogram(items = rows, scalePerSymbol = 2, symbolType = "pearl"),
+                    clue = "Each whole pearl equals two; half equals one.",
                     random = random
                 )
             }
@@ -867,6 +929,7 @@ internal object MathMediumQuestions {
                         highlightRow = targetRow,
                         highlightCol = targetCol
                     ),
+                    clue = "Match both labels: the row rule and column rule.",
                     random = random
                 )
             }
@@ -886,6 +949,7 @@ internal object MathMediumQuestions {
                             distractorPool = listOf("Right angle", "Smaller than right", "Bigger than right", "Straight line"),
                             questionType = QuestionType.ANGLE_VISUAL,
                             visual = QuestionVisual.AngleVisual(deg),
+                            clue = "Compare the opening to a square corner.",
                             random = random
                         )
                     }
@@ -906,6 +970,7 @@ internal object MathMediumQuestions {
                             distractorPool = allPerms.filter { it != sortedLabels },
                             questionType = QuestionType.ANGLE_ORDER,
                             visual = QuestionVisual.AngleOrder(assigned),
+                            clue = "Compare how wide each pair of lines opens.",
                             random = random
                         )
                     }
@@ -931,6 +996,7 @@ internal object MathMediumQuestions {
                             distractorPool = distractors,
                             questionType = QuestionType.CLOCK_TURN,
                             visual = QuestionVisual.ClockTurn(startHour = startHour, endHour = endHour, clockwise = clockwise),
+                            clue = "Picture how much of the clock face the hand swept.",
                             random = random
                         )
                     }
@@ -958,6 +1024,7 @@ internal object MathMediumQuestions {
                         ),
                         questionType = QuestionType.GRID_POSITION,
                         visual = QuestionVisual.GridPosition(cols = cols, rows = rows, markerCol = colIdx, markerRow = rowNum),
+                        clue = "Go across to the letter first, then up to the row.",
                         random = random
                     )
                 } else {
@@ -989,6 +1056,7 @@ internal object MathMediumQuestions {
                         ),
                         questionType = QuestionType.GRID_POSITION,
                         visual = QuestionVisual.GridPosition(cols = cols, rows = rows, markerCol = colIdx, markerRow = rowNum),
+                        clue = "Start at the dot and step along the squares.",
                         random = random
                     )
                 }

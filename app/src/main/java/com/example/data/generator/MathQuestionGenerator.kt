@@ -9,6 +9,8 @@ object MathQuestionGenerator {
     private const val MAX_HISTORY = 20
     private val recentHistory = ArrayDeque<String>(MAX_HISTORY)
     private val currentRoundSignatures = mutableSetOf<String>()
+    private val hardTopicCountsInRound = mutableMapOf<String, Int>()
+    private var lastHardTopicId: String? = null
 
     fun generateQuestion(
         level: MathLevel,
@@ -17,14 +19,51 @@ object MathQuestionGenerator {
         random: Random = Random.Default
     ): Question {
         val clampedRound = roundInLevel.coerceIn(1, level.totalRounds)
-        val tier = MathQuestionHelpers.tierForQuestion(questionIndexInRound.coerceIn(0, 7))
+        val clampedIdx = questionIndexInRound.coerceIn(0, 7)
+        val tier = if (level == MathLevel.HARD) {
+            MathQuestionHelpers.tierForHardQuestion(clampedIdx)
+        } else {
+            MathQuestionHelpers.tierForQuestion(clampedIdx)
+        }
+
+        if (level == MathLevel.HARD) {
+            val allTopics = MathHardQuestions.topicsForRound(clampedRound)
+            val eligibleTopics = allTopics.filter { (hardTopicCountsInRound[it] ?: 0) < 2 }
+                .ifEmpty { allTopics }
+            var fallbackPair: Pair<String, Question>? = null
+
+            repeat(45) {
+                val topic = eligibleTopics.random(random)
+                val candidate = MathHardQuestions.generateForTopic(clampedRound, topic, tier, random)
+                if (fallbackPair == null) fallbackPair = topic to candidate
+                val sig = signatureOf(candidate)
+                if (sig !in currentRoundSignatures && sig !in recentHistory) {
+                    recordHardAcceptance(topic, sig)
+                    return candidate
+                }
+            }
+
+            repeat(20) {
+                val topic = eligibleTopics.random(random)
+                val candidate = MathHardQuestions.generateForTopic(clampedRound, topic, tier, random)
+                val sig = signatureOf(candidate)
+                if (sig !in currentRoundSignatures) {
+                    recordHardAcceptance(topic, sig)
+                    return candidate
+                }
+            }
+
+            val (fallbackTopic, fallbackQ) = fallbackPair!!
+            recordHardAcceptance(fallbackTopic, signatureOf(fallbackQ))
+            return fallbackQ
+        }
 
         var fallback: Question? = null
         repeat(45) {
             val candidate = when (level) {
                 MathLevel.BEGINNER -> MathBeginnerQuestions.generate(clampedRound, tier, random)
                 MathLevel.MEDIUM -> MathMediumQuestions.generate(clampedRound, tier, random)
-                MathLevel.HARD -> MathHardQuestions.generate(clampedRound, tier, random)
+                MathLevel.HARD -> error("Handled above")
             }
             if (fallback == null) fallback = candidate
             val sig = signatureOf(candidate)
@@ -39,7 +78,7 @@ object MathQuestionGenerator {
             val candidate = when (level) {
                 MathLevel.BEGINNER -> MathBeginnerQuestions.generate(clampedRound, tier, random)
                 MathLevel.MEDIUM -> MathMediumQuestions.generate(clampedRound, tier, random)
-                MathLevel.HARD -> MathHardQuestions.generate(clampedRound, tier, random)
+                MathLevel.HARD -> error("Handled above")
             }
             val sig = signatureOf(candidate)
             if (sig !in currentRoundSignatures) {
@@ -69,11 +108,25 @@ object MathQuestionGenerator {
 
     fun resetRoundHistory() {
         currentRoundSignatures.clear()
+        hardTopicCountsInRound.clear()
+        lastHardTopicId = null
     }
 
     fun resetHistory() {
         currentRoundSignatures.clear()
         recentHistory.clear()
+        hardTopicCountsInRound.clear()
+        lastHardTopicId = null
+    }
+
+    internal fun getLastHardTopicId(): String? = lastHardTopicId
+
+    internal fun getHardTopicCountsInRound(): Map<String, Int> = hardTopicCountsInRound.toMap()
+
+    private fun recordHardAcceptance(topicId: String, signature: String) {
+        hardTopicCountsInRound[topicId] = (hardTopicCountsInRound[topicId] ?: 0) + 1
+        lastHardTopicId = topicId
+        recordSignature(signature)
     }
 
     private fun signatureOf(q: Question): String {

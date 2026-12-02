@@ -78,6 +78,7 @@ import kotlin.math.sin
 fun CharacterPreviewOverlay(
     character: DiverCharacterInfo,
     onDismiss: () -> Unit,
+    onTapSound: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     BackHandler(onBack = onDismiss)
@@ -206,7 +207,10 @@ fun CharacterPreviewOverlay(
                         .clip(CircleShape)
                         .background(Color(0xFFE1F5FE))
                         .border(2.dp, Color(0xFF81D4FA), CircleShape)
-                        .clickable(onClick = onDismiss)
+                        .clickable {
+                            onTapSound()
+                            onDismiss()
+                        }
                         .testTag("preview_close_button"),
                     contentAlignment = Alignment.Center
                 ) {
@@ -270,6 +274,7 @@ fun CharacterPreviewOverlay(
                     .pointerInput(character.id) {
                         detectTapGestures(
                             onTap = {
+                                onTapSound()
                                 tapCount++
                             }
                         )
